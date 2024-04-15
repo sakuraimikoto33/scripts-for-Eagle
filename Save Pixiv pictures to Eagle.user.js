@@ -360,10 +360,10 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             button.setAttribute("aria-disabled", "false");
             button.setAttribute("role", "button");
             if(isDarkMode()){
-                button.innerHTML='<div aria-disabled="false" class="sc-4a5gah-0 hCTOkT"><div class="sc-4a5gah-1 kHyYuA">下载</div></div>';
+                button.innerHTML='<div aria-disabled="false" class="sc-4a5gah-0 hCTOkT"><div class="sc-4a5gah-1 kHyYuA">ダウンロード</div></div>';
             }
             else{
-                button.innerHTML='<div aria-disabled="false" class="sc-4a5gah-0 bmIdgb"><div class="sc-4a5gah-1 kHyYuA">下载</div></div>';
+                button.innerHTML='<div aria-disabled="false" class="sc-4a5gah-0 bmIdgb"><div class="sc-4a5gah-1 kHyYuA">ダウンロード</div></div>';
             }
             button.addEventListener("click", ()=>{
                 if (build_ver === ""){
@@ -424,16 +424,16 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         let pageCount = document.URL.split("=")[1];
         let button;
         if (page === "request" || page === "artworks"){
-            button = createCommonButton("下载全部作品");
+            button = createCommonButton("全作品をダウンロード");
         }
         else if (page === "illustrations"){
-            button = createCommonButton("下载全部插画");
+            button = createCommonButton("すべてのイラストをダウンロード");
         }
         else if (page === "manga"){
-            button = createCommonButton("下载全部漫画");
+            button = createCommonButton("すべてのマンガをダウンロード");
         }
         else if (page === "bookmarks"){
-            button = createCommonButton("下载全部作品");
+            button = createCommonButton("全作品をダウンロード");
             waitForKeyElements(BOOKMARKS_BUTTON, bookmarksPage, true);
             waitForKeyElements(".button_to_eagle", (e)=>{e.css("display", "none")}, true);
             waitForKeyElements(".to_eagle", (e)=>{e.parent().css("display", "none")}, true);
@@ -475,11 +475,11 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         let pos = document.createElement("ul");
         pos.className = "menu-items";
         let button1 = document.createElement("li");
-        button1.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">全选</a>';
+        button1.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">全選択</a>';
         let button2 = document.createElement("li");
-        button2.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">取消</a>';
+        button2.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">キャンセル</a>';
         let button3 = document.createElement("li");
-        button3.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">下载</a>';
+        button3.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">ダウンロード</a>';
         button1.addEventListener("click", ()=>{
             $(".to_eagle").each((i,e)=>{
                 e.checked = true;
@@ -515,10 +515,10 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         $(RANK_PAGE_BUTTON)[0].append(pos);
     }
 
-    // 图片详情页
+    // 画像詳細ページ
     function setMode(){
 
-        // 单图
+        // 単一の画像
         function imagePage(){
             run_mode = "image";
             function getImageData(){
@@ -541,7 +541,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
             let pos = $(BUTTON_POS);
             if(pos.length === 0) return;
-            let button = createNormalButton("下载");
+            let button = createNormalButton("ダウンロード");
             pos[0].appendChild(button);
             button.addEventListener("click", async function(){
                 if (build_ver === ""){
@@ -613,7 +613,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             run_mode = "multi_images";
             let pos = $(BUTTON_POS);
             if(pos.length === 0) return;
-            let button = createNormalButton("下载");
+            let button = createNormalButton("ダウンロード");
             pos[0].appendChild(button);
             //绑定点击按钮时下载事件
             button.addEventListener("click", async () => {
@@ -647,8 +647,8 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                 // console.log("changed")
                 if(added) return;
                 added = true;
-                $("span",button)[0].innerText = "下载全部";
-                let button2 = createNormalButton("下载选择");
+                $("span",button)[0].innerText = "すべてをダウンロード";
+                let button2 = createNormalButton("ダウンロードオプション");
                 pos[0].appendChild(button2);
                 button2.addEventListener("click", async () => {
                     let [data, author, id, name] = getSelectData();
@@ -694,7 +694,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             run_mode = "manga";
             let pos = $(BUTTON_POS);
             if(pos.length === 0) return;
-            let button = createNormalButton("下载");
+            let button = createNormalButton("ダウンロード");
             pos[0].appendChild(button);
             //绑定点击按钮时下载事件
             button.addEventListener("click", async () => {
@@ -736,8 +736,8 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                     button.appendChild(span);
                     return button;
                 }
-                let button1 = createMangaButton("下载全部");
-                let button2 = createMangaButton("下载选择");
+                let button1 = createMangaButton("すべてをダウンロード");
+                let button2 = createMangaButton("ダウンロードオプション");
                 button1.addEventListener("click", async () => {
                     let [data, author, id, name] = getImagesData($(MANGA_SRC));
                     let dlFolderId = await getFolderId(author, id);
@@ -1137,9 +1137,9 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     // 创建全选、取消、下载三个按键
     function createThreeButtons(element){
-        let button1 = createCommonButton("全选");
-        let button2 = createCommonButton("取消");
-        let button3 = createCommonButton("下载");
+        let button1 = createCommonButton("全選択");
+        let button2 = createCommonButton("キャンセル");
+        let button3 = createCommonButton("ダウンロード");
         button1.className = "button_to_eagle";
         button2.className = "button_to_eagle";
         button3.className = "button_to_eagle";
@@ -1182,7 +1182,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             pageCount = 1;
         }
         let dl_page_between = document.createElement("div");
-        dl_page_between.innerHTML = `<button class="button_to_eagle" style="border: none; background: none; margin-left: 20px; font-size: x-small; font-weight: bold; color: gray; cursor: pointer;">翻页下载</button><input type="number" name="start_page" min="1" max="34" value="1"><a>-</a><input type="number" name="end_page" min="1" max="34" value="${pageCount}">`
+        dl_page_between.innerHTML = `<button class="button_to_eagle" style="border: none; background: none; margin-left: 20px; font-size: x-small; font-weight: bold; color: gray; cursor: pointer;">指定ページをダウンロード</button><input type="number" name="start_page" min="1" max="34" value="1"><a>-</a><input type="number" name="end_page" min="1" max="34" value="${pageCount}">`
         dl_page_between.style = "display: flex;align-items: center;"
         $("button", dl_page_between).click(()=>{
             if (build_ver === ""){
@@ -1488,7 +1488,7 @@ function waitForKeyElements (
 
 
 // 脚本设置选项
-GM_registerMenuCommand("更新设置", updateConfig);
+GM_registerMenuCommand("設定", updateConfig);
 
 function updateConfig(){
     config_div.style.background = isDarkMode() ? "black" : "white";
@@ -1551,26 +1551,26 @@ function createConfigPage(){
         return selection;
     }
     // 布尔值
-    let saveTags_input = createNewConfig("是否保存标签", "checkbox", saveTags);
-    let tagAuthor_input = createNewConfig("是否将作者名加入标签", "checkbox", tagAuthor);
-    let addToFavor_input = createNewConfig("下载时是否同时加入收藏", "checkbox", addToFavor);
-    let useCheckbox_input = createNewConfig("使用复选框，而不是每张图添加下载按键", "checkbox", useCheckbox);
-    let DLMultiple_input = createNewConfig("批量下载时，下载多P", "checkbox", DLMultiple);
-    let createSubfolder_input = createNewConfig("多P时创建子文件夹", "checkbox", createSubfolder);
+    let saveTags_input = createNewConfig("タグを保存する", "checkbox", saveTags);
+    let tagAuthor_input = createNewConfig("タグに著者名を追加する", "checkbox", tagAuthor);
+    // let addToFavor_input = createNewConfig("ダウンロードと同時にお気に入り登録する", "checkbox", addToFavor);
+    let useCheckbox_input = createNewConfig("画像ごとにダウンロードボタンを追加する代わりにチェックボックスを使用する", "checkbox", useCheckbox);
+    let DLMultiple_input = createNewConfig("一括ダウンロードする場合は複数ページをダウンロードする", "checkbox", DLMultiple);
+    let createSubfolder_input = createNewConfig("複数のページをダウンロードするときはサブフォルダを作成する", "checkbox", createSubfolder);
     // 单选
-    let tagTranslation_input = createSelection("标签翻译处理方式", "tagTrans", [0, 1, 2], ["仅保存原文", "仅保存翻译", "保存原文与翻译"], tagTranslation);
+	let tagTranslation_input = createSelection("タグの翻訳", "tagTrans", [0, 1, 2], ["オリジナルのみ保存", "翻訳のみ保存", "オリジナルと翻訳を保存"], tagTranslation);
     // 整型
-    let waitTime_input = createNewConfig("批量下载时等待时间（单位：ms）", "number", waitTime);
+	let waitTime_input = createNewConfig("一括ダウンロード時の待ち時間（单位：ms）", "number", waitTime);
     // 文本
-    let patt_input = createNewConfig("正则表达式，处理作者名多余后缀，匹配到的内容将被删除：", "text", patt.source);
-    let searchDirName_input = createNewConfig("父文件夹名：\n（在需要创建新文件夹时，新建文件夹的父文件夹名，在引号内输入文件夹名。留空则直接创建）", "text", searchDirName);
-    let searchDirId_input = createNewConfig("父文件夹id：\n（一般无需填写，填写会忽略上一行设置，可用来设置新建文件夹创建到某个子文件夹中。）\n（eagle中选中文件夹右键复制链接，获得如‘eagle://folder/K4130PELEY5W9’字符串，文件夹id就是其中K4130PELEY5W9部分）", "text", searchDirId);
-    let dirNameFormater_input = createNewConfig("新建文件夹名格式化：\n默认为作者名，可用变量包括 ${authorName} 和 ${pid} ", "text", dirNameFormater);
+	let patt_input = createNewConfig("著者名の冗長な接尾辞を処理するための正規表現。一致する文字列は削除されます。：", "text", patt.source);
+    let searchDirName_input = createNewConfig("親フォルダ名：\n（新規フォルダを作成する場合はフォルダ名を入力してください。同名のフォルダがある場合はそこに保存されます。空白の場合フォルダ作成はスキップされます。）", "text", searchDirName);
+    let searchDirId_input = createNewConfig("親フォルダID：\n（通常、入力する必要はありません。入力すると、前の行の設定は無視されます。これは、特定のサブフォルダーに新しいフォルダーが作成されるように設定するために使用できます。）\n（eagle では、フォルダーを右クリックしてリンクをコピーすると、「eagle://folder/K4130PELEY5W9」のような文字列が表示されます。フォルダー ID は K4130PELEY5W9 の部分です。）", "text", searchDirId);
+    let dirNameFormater_input = createNewConfig("新しいフォルダ名のフォーマット：\n利用可能な変数は ${authorName} と ${pid} です。 ", "text", dirNameFormater);
 
     let button_save = document.createElement("button");
     let button_cancel = document.createElement("button");
     button_save.innerText = "保存";
-    button_cancel.innerText = "取消";
+    button_cancel.innerText = "キャンセル";
     button_save.style.margin = "20px";
     button_cancel.style.margin = "20px";
     button_save.addEventListener("click", ()=>{
