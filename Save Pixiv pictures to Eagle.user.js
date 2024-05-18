@@ -464,6 +464,9 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         });
         $(BUTTON_SELECTOR, section).append(button);
         let dl_page_between = createMultiPageButton();
+        // ===Add here===
+        newPageCommon();
+        // ==============
         $(BUTTON_SELECTOR, section).append(dl_page_between);
     }
 
