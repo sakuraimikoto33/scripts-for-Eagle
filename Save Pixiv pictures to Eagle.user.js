@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.6.9
+// @version                 0.6.10
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -1582,7 +1582,7 @@ function createConfigPage(){
     // 布尔值
     let saveTags_input = createNewConfig("タグを保存する", "checkbox", saveTags);
     let tagAuthor_input = createNewConfig("タグに著者名を追加する", "checkbox", tagAuthor);
-    let setModificationTime_input = createNewConfig("是否将圖片投稿時間作為Eagle匯入時的「加入日期」", "checkbox", setModificationTime);
+    let setModificationTime_input = createNewConfig("Eagleにインポートするときに、画像の投稿日を「追加日」として使用するかどうか", "checkbox", setModificationTime);
     let addToFavor_input = createNewConfig("ダウンロードと同時にお気に入り登録する", "checkbox", addToFavor);
     let useCheckbox_input = createNewConfig("画像ごとにダウンロードボタンを追加する代わりにチェックボックスを使用する", "checkbox", useCheckbox);
     let DLMultiple_input = createNewConfig("一括ダウンロードする場合は複数ページをダウンロードする", "checkbox", DLMultiple);
