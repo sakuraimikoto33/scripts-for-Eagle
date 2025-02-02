@@ -31,10 +31,10 @@
 const PATT = / *[@＠◆■◇☆⭐️🌟🦇💎🔞🍅🌱🐻🍬：:\\\/].*/; // 处理作者名多余后缀的正则
 const SAVE_TAGS = true; // 是否保存标签
 const TAG_AUTHOR = true; // 是否将作者名加入标签
-const TAG_TRANSLATION = 2; // 标签翻译处理方式，0：仅加入原标签；1：仅加入翻译标签；2：均加入标签
-const ADD_TO_FAVOR = true; // 下载时是否同时加入收藏
+const TAG_TRANSLATION = 0; // 标签翻译处理方式，0：仅加入原标签；1：仅加入翻译标签；2：均加入标签
+const ADD_TO_FAVOR = false; // 下载时是否同时加入收藏
 const DL_Multiple = true; // 通过缩略图下载时，下载多P
-const CREATE_SUBFOLDER = false; // 多图时创建子文件夹
+const CREATE_SUBFOLDER = true; // 多图时创建子文件夹
 const SEARCH_DIR_NAME = ""; // 在需要创建新文件夹时，新建文件夹的父文件夹名，在引号内输入文件夹名。留空则直接创建
 const SEARCH_DIR_ID = ""; // 一般无需填写，上一行所指定文件夹的id（eagle中选中文件夹右键复制链接，获得如‘eagle://folder/K4130PELEY5W9’字符串，文件夹id就是其中K4130PELEY5W9部分）。填写会忽略上一行设置，可用来设置新建文件夹创建到某个子文件夹中。
 const DIR_NAME_FORMATER = "${authorName}" // 文件夹名称格式，默认为作者名，可用变量包括 ${authorName} 和 ${pid} 两个。
@@ -1556,7 +1556,7 @@ function createConfigPage(){
     // 布尔值
     let saveTags_input = createNewConfig("タグを保存する", "checkbox", saveTags);
     let tagAuthor_input = createNewConfig("タグに著者名を追加する", "checkbox", tagAuthor);
-    // let addToFavor_input = createNewConfig("ダウンロードと同時にお気に入り登録する", "checkbox", addToFavor);
+    let addToFavor_input = createNewConfig("ダウンロードと同時にお気に入り登録する", "checkbox", addToFavor);
     let useCheckbox_input = createNewConfig("画像ごとにダウンロードボタンを追加する代わりにチェックボックスを使用する", "checkbox", useCheckbox);
     let DLMultiple_input = createNewConfig("一括ダウンロードする場合は複数ページをダウンロードする", "checkbox", DLMultiple);
     let createSubfolder_input = createNewConfig("複数のページをダウンロードするときはサブフォルダを作成する", "checkbox", createSubfolder);
