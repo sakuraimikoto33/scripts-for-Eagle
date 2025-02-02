@@ -67,7 +67,7 @@ const edit_folder_info = 20210401; // 支持修改文件夹信息的版本build�
 const create_child_folder = 20210806; // 支持创建子文件夹的版本build号
 
 // 各种页面元素JQuery选择器
-const PAGE_SELECTOR = "div[type=illust] .sc-rp5asc-0"; // Pixiv首页及用户页图片选择器
+const PAGE_SELECTOR = ".sc-rp5asc-0"; // Pixiv首页及用户页图片选择器
 const BUTTON_SELECTOR = ".sc-7zddlj-1"; // 使用添加选择框的方式时的下载按钮位置
 const NEW_ILLUST_BUTTON = ".sc-192ftwf-0"; // 新作品页按键位置
 const RANK_PAGE_BUTTON = "nav.column-menu"; // 排行榜按键位置
@@ -432,7 +432,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         else if (page === "manga"){
             button = createCommonButton("すべてのマンガをダウンロード");
         }
-        else if (page === "bookmarks"){
+        else if (page === "bookmarks/artworks"){
             button = createCommonButton("全作品をダウンロード");
             waitForKeyElements(BOOKMARKS_BUTTON, bookmarksPage, true);
             waitForKeyElements(".button_to_eagle", (e)=>{e.css("display", "none")}, true);
