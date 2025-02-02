@@ -1101,8 +1101,11 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         }else{
             name = name.textContent;
         }
-        //获取描述(Eagle2.0版本以下因bug无法生效)
-        let annotation = document.getElementById("expandable-paragraph-0");
+        // 获取描述(Eagle2.0版本以下因bug无法生效)
+        let annotationElement = document.querySelector("[id^='expandable-paragraph-']");
+        let annotation = annotationElement;
+        /* //获取描述(Eagle2.0版本以下因bug无法生效)
+        let annotation = document.getElementById("expandable-paragraph-0"); */
         if(annotation){annotation = annotation.textContent;}
         else{annotation = "";}
         //把pixiv标签和标签翻译添加进eagle标签
