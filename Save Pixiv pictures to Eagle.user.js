@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.6.10
+// @version                 0.6.11
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -69,9 +69,9 @@ const edit_folder_info = 20210401; // 支持修改文件夹信息的版本build�
 const create_child_folder = 20210806; // 支持创建子文件夹的版本build号
 
 // 各种页面元素JQuery选择器
-const PAGE_SELECTOR = ".sc-rp5asc-0"; // Pixiv首页及用户页图片选择器
-const BUTTON_SELECTOR = ".sc-7zddlj-1"; // 使用添加选择框的方式时的下载按钮位置
-const NEW_ILLUST_BUTTON = ".sc-192ftwf-0"; // 新作品页按键位置
+const PAGE_SELECTOR = ".sc-a57c16e6-0"; // Pixiv首页及用户页图片选择器
+const BUTTON_SELECTOR = ".sc-a6755c3a-1"; // 使用添加选择框的方式时的下载按钮位置
+const NEW_ILLUST_BUTTON = ".sc-a0b4b67e-0"; // 新作品页按键位置
 const RANK_PAGE_BUTTON = "nav.column-menu"; // 排行榜按键位置
 const DL_ILLUST_BUTTON = ".sc-iasfms-2"; // 不使用复选框时，下载单张图片的按键位置
 const SHOW_ALL = "a.sc-d98f2c-0.sc-s46o24-1" // 用户页面显示全部图片的按键位置
@@ -87,17 +87,17 @@ const SELECT_URL = "span:first";
 const SELECT_CHECK = "input.sc-8ggyxi-4";
 
 // 作品详细页面
-const BUTTON_POS = ".sc-181ts2x-0"; // 下载按键位置
-const PIC_SRC = ".sc-1qpw8k9-3"; // 图片位置
-const SHOW_ALL_BUTTON = ".sc-emr523-0"; // 多图时显示全部的按键
+const BUTTON_POS = ".sc-a74b10e0-0"; // 下载按键位置
+const PIC_SRC = ".sc-e1dc2ae6-3"; // 图片位置
+const SHOW_ALL_BUTTON = ".sc-9222a8f6-0"; // 多图时显示全部的按键
 const MANGA_SRC = ".gtm-expand-full-size-illust" // ".sc-1oz5uvo-4"; // 漫画图片位置
-const READ_MANGA = ".sc-emr523-2" // 多图或漫画时下方按键的显示内容
-const MANGA_POS = ".sc-1qrul0z-8" // 漫画下方下载按键位置
+const READ_MANGA = ".sc-9222a8f6-2" // 多图或漫画时下方按键的显示内容
+const MANGA_POS = ".sc-5ee8dc0c-7" // 漫画下方下载按键位置
 const PIC_END = ".gtm-illust-work-scroll-finish-reading" // 展开多图时结束元素
 const UGO_SRC = ".sc-tu09d3-1"; // 动图
-const TAG_SELECTOR = ".sc-pj1a4x-1"; // 标签和标签翻译
-const AUTHOR = ".sc-10gpz4q-6"; // 作者
-const POST_DATETIME = ".sc-5981ly-1"; // 發布時間
+const TAG_SELECTOR = ".sc-2e3035f1-1"; // 标签和标签翻译
+const AUTHOR = ".sc-c8fc2d23-6"; // 作者
+const POST_DATETIME = ".sc-cd2988f0-1"; // 發布時間
 
 const HEADERS = {
     "referer": "https://www.pixiv.net/",
@@ -528,7 +528,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         function imagePage(){
             run_mode = "image";
             function getImageData(){
-                let image = document.getElementsByClassName("sc-1qpw8k9-3")[0];// 单图
+                let image = document.getElementsByClassName("sc-e1dc2ae6-3")[0];// 单图
                 if(!image){
                     alert("下载失败！");
                     return;
@@ -1101,14 +1101,14 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     function getCommonInfo(){
         //获取标题
-        let name = document.getElementsByClassName("sc-1u8nu73-3")[0];
+        let name = document.getElementsByClassName("sc-a2ee6855-3")[0];
         if(name === undefined){
             name = document.title;
         }else{
             name = name.textContent;
         }
         // 获取描述(Eagle2.0版本以下因bug无法生效)
-        let annotationElement = document.querySelector("[id^='expandable-paragraph-']");
+        let annotationElement = document.querySelector(".sc-a2ee6855-5 [id^='expandable-paragraph-']");
         let annotation = annotationElement;
         /* //获取描述(Eagle2.0版本以下因bug无法生效)
         let annotation = document.getElementById("expandable-paragraph-0"); */
