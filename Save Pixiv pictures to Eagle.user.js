@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.6.11
+// @version                 0.6.12
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -95,7 +95,7 @@ const READ_MANGA = ".sc-9222a8f6-2" // 多图或漫画时下方按键的显示�
 const MANGA_POS = ".sc-5ee8dc0c-7" // 漫画下方下载按键位置
 const PIC_END = ".gtm-illust-work-scroll-finish-reading" // 展开多图时结束元素
 const UGO_SRC = ".sc-tu09d3-1"; // 动图
-const TAG_SELECTOR = ".sc-2e3035f1-1"; // 标签和标签翻译
+const TAG_SELECTOR = ".sc-c00c5a60-1"; // 标签和标签翻译
 const AUTHOR = ".sc-c8fc2d23-6"; // 作者
 const POST_DATETIME = ".sc-cd2988f0-1"; // 發布時間
 
