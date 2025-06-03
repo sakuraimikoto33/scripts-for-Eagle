@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.6.13
+// @version                 0.6.14
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -1125,7 +1125,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                 })
             })
         }
-        let author = $(`${AUTHOR} div`).text();
+        let author = $(`${AUTHOR} div`).first().text();
         let id = $(AUTHOR).attr("data-gtm-value");
         author = authorTrim(author)
         if(tagAuthor){
