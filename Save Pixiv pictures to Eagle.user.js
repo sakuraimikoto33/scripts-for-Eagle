@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.6.14
+// @version                 0.7.0
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -78,7 +78,7 @@ const SHOW_ALL = "a.sc-d98f2c-0.sc-s46o24-1" // 用户页面显示全部图片�
 const FIRST_PAGE = "a.sc-xhhh7v-1-filterProps-Styled-Component:eq(1)" // 翻页第一页按键位置
 const NEXT_PAGE = "a.sc-xhhh7v-1-filterProps-Styled-Component:eq(-1)" // 用户artwork页面翻页按键位置
 
-// 收藏页
+// ブックマーク
 const BOOKMARKS_BUTTON = "div.sc-1u8zqt7-0"; // 管理收藏按键
 const BDL_BUTTON_POS = "div.sc-13ywrd6-4"; // 管理收藏中下载按键位置
 const OVER_BUTTON = ".sc-1ij5ui8-0"; // 管理收藏结束按键
@@ -86,18 +86,18 @@ const BOOKMARK_SELECT = "div[type=illust]"; // 管理收藏页图片选择器
 const SELECT_URL = "span:first";
 const SELECT_CHECK = "input.sc-8ggyxi-4";
 
-// 作品详细页面
-const BUTTON_POS = ".sc-a74b10e0-0"; // 下载按键位置
-const PIC_SRC = ".sc-e1dc2ae6-3"; // 图片位置
-const SHOW_ALL_BUTTON = ".sc-9222a8f6-0"; // 多图时显示全部的按键
-const MANGA_SRC = ".gtm-expand-full-size-illust" // ".sc-1oz5uvo-4"; // 漫画图片位置
-const READ_MANGA = ".sc-9222a8f6-2" // 多图或漫画时下方按键的显示内容
-const MANGA_POS = ".sc-5ee8dc0c-7" // 漫画下方下载按键位置
-const PIC_END = ".gtm-illust-work-scroll-finish-reading" // 展开多图时结束元素
-const UGO_SRC = ".sc-tu09d3-1"; // 动图
-const TAG_SELECTOR = ".sc-c00c5a60-1"; // 标签和标签翻译
-const AUTHOR = ".sc-c8fc2d23-6"; // 作者
-const POST_DATETIME = ".sc-cd2988f0-1"; // 發布時間
+// 作品詳細ページ
+const BUTTON_POS = ".sc-d1c020eb-0"; // ダウンロードボタンの場所
+const PIC_SRC = ".sc-9ad52c08-3"; // 画像の場所
+const SHOW_ALL_BUTTON = ".sc-9222a8f6-2"; // "すべてを見る"ボタン
+const MANGA_SRC = ".gtm-expand-full-size-illust" // 漫画の画像の場所
+const READ_MANGA = ".sc-9222a8f6-2" // "作品を読む"ボタン
+const MANGA_POS = ".sc-39f884ba-7" // 漫画を開いたページのダウンロードボタンの場所
+const PIC_END = ".gtm-illust-work-scroll-finish-reading" // 画像が複数ある場合の最後の画像
+const UGO_SRC = ".sc-tu09d3-1"; // うごイラ
+const TAG_SELECTOR = ".sc-2e5fdaf5-1"; // タグ
+const AUTHOR = ".sc-c8fc2d23-6"; // 作者名
+const POST_DATETIME = ".sc-cd2988f0-1"; // 投稿日時
 
 const HEADERS = {
     "referer": "https://www.pixiv.net/",
@@ -324,7 +324,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
     }
 
     function downloadAll(data){
-        // console.log(data);
+        console.log(data);
         if(!data || data.length === 0) return;
         GM_xmlhttpRequest({
             url: EAGLE_IMPORT_API_URLS,
@@ -427,19 +427,19 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         let pageCount = document.URL.split("=")[1];
         let button;
         if (page === "request" || page === "artworks"){
-            button = createCommonButton("全作品をダウンロード");
+            // button = createCommonButton("全作品をダウンロード");
         }
         else if (page === "illustrations"){
-            button = createCommonButton("すべてのイラストをダウンロード");
+            // button = createCommonButton("すべてのイラストをダウンロード");
         }
         else if (page === "manga"){
-            button = createCommonButton("すべてのマンガをダウンロード");
+            // button = createCommonButton("すべてのマンガをダウンロード");
         }
         else if (page === "bookmarks/artworks"){
-            button = createCommonButton("全作品をダウンロード");
-            waitForKeyElements(BOOKMARKS_BUTTON, bookmarksPage, true);
-            waitForKeyElements(".button_to_eagle", (e)=>{e.css("display", "none")}, true);
-            waitForKeyElements(".to_eagle", (e)=>{e.parent().css("display", "none")}, true);
+            // button = createCommonButton("全作品をダウンロード");
+            // waitForKeyElements(BOOKMARKS_BUTTON, bookmarksPage, true);
+            // waitForKeyElements(".button_to_eagle", (e)=>{e.css("display", "none")}, true);
+            // waitForKeyElements(".to_eagle", (e)=>{e.parent().css("display", "none")}, true);
         }
         else{
             // 个人主页，不创建按键
@@ -528,7 +528,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         function imagePage(){
             run_mode = "image";
             function getImageData(){
-                let image = document.getElementsByClassName("sc-e1dc2ae6-3")[0];// 单图
+                let image = document.getElementsByClassName("sc-9ad52c08-3")[0];// 单图
                 if(!image){
                     alert("下载失败！");
                     return;
@@ -1101,14 +1101,14 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     function getCommonInfo(){
         //获取标题
-        let name = document.getElementsByClassName("sc-e892487e-3")[0];
+        let name = document.getElementsByClassName("sc-c400529-3")[0];
         if(name === undefined){
             name = document.title;
         }else{
             name = name.textContent;
         }
         // 获取描述(Eagle2.0版本以下因bug无法生效)
-        let annotationElement = document.querySelector(".sc-e892487e-5 [id^='expandable-paragraph-']");
+        let annotationElement = document.querySelector(".sc-c400529-5 [id^='expandable-paragraph-']");
         let annotation = annotationElement;
         /* //获取描述(Eagle2.0版本以下因bug无法生效)
         let annotation = document.getElementById("expandable-paragraph-0"); */
@@ -1200,7 +1200,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             pageCount = 1;
         }
         let dl_page_between = document.createElement("div");
-        dl_page_between.innerHTML = `<button class="button_to_eagle" style="border: none; background: none; margin-left: 20px; font-size: x-small; font-weight: bold; color: gray; cursor: pointer;">指定ページをダウンロード</button><input type="number" name="start_page" min="1" max="34" value="1"><a>-</a><input type="number" name="end_page" min="1" max="34" value="${pageCount}">`
+        // dl_page_between.innerHTML = `<button class="button_to_eagle" style="border: none; background: none; margin-left: 20px; font-size: x-small; font-weight: bold; color: gray; cursor: pointer;">指定ページをダウンロード</button><input type="number" name="start_page" min="1" max="34" value="1"><a>-</a><input type="number" name="end_page" min="1" max="34" value="${pageCount}">`
         dl_page_between.style = "display: flex;align-items: center;"
         $("button", dl_page_between).click(()=>{
             if (build_ver === ""){
@@ -1583,14 +1583,14 @@ function createConfigPage(){
     let saveTags_input = createNewConfig("タグを保存する", "checkbox", saveTags);
     let tagAuthor_input = createNewConfig("タグに著者名を追加する", "checkbox", tagAuthor);
     let setModificationTime_input = createNewConfig("Eagleにインポートするときに、画像の投稿日を「追加日」として使用するかどうか", "checkbox", setModificationTime);
-    let addToFavor_input = createNewConfig("ダウンロードと同時にお気に入り登録する", "checkbox", addToFavor);
-    let useCheckbox_input = createNewConfig("画像ごとにダウンロードボタンを追加する代わりにチェックボックスを使用する", "checkbox", useCheckbox);
+    let addToFavor_input = false //createNewConfig("ダウンロードと同時にお気に入り登録する", "checkbox", addToFavor);
+    let useCheckbox_input = false //createNewConfig("画像ごとにダウンロードボタンを追加する代わりにチェックボックスを使用する", "checkbox", useCheckbox);
     let DLMultiple_input = createNewConfig("一括ダウンロードする場合は複数ページをダウンロードする", "checkbox", DLMultiple);
     let createSubfolder_input = createNewConfig("複数のページをダウンロードするときはサブフォルダを作成する", "checkbox", createSubfolder);
     // 单选
-	let tagTranslation_input = createSelection("タグの翻訳", "tagTrans", [0, 1, 2], ["オリジナルのみ保存", "翻訳のみ保存", "オリジナルと翻訳を保存"], tagTranslation);
+	let tagTranslation_input = tagTranslation //createSelection("タグの翻訳", "tagTrans", [0, 1, 2], ["オリジナルのみ保存", "翻訳のみ保存", "オリジナルと翻訳を保存"], tagTranslation);
     // 整型
-	let waitTime_input = createNewConfig("一括ダウンロード時の待ち時間（单位：ms）", "number", waitTime);
+	let waitTime_input = waitTime //createNewConfig("一括ダウンロード時の待ち時間（单位：ms）", "number", waitTime);
     // 文本
 	let patt_input = createNewConfig("著者名の冗長な接尾辞を処理するための正規表現。一致する文字列は削除されます。：", "text", patt.source);
     let searchDirName_input = createNewConfig("親フォルダ名：\n（新規フォルダを作成する場合はフォルダ名を入力してください。同名のフォルダがある場合はそこに保存されます。空白の場合フォルダ作成はスキップされます。）", "text", searchDirName);
