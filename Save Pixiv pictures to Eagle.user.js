@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.7.1
+// @version                 0.7.2
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -95,8 +95,8 @@ const READ_MANGA = ".sc-9222a8f6-2" // "作品を読む"ボタン
 const MANGA_POS = ".sc-39f884ba-7" // 漫画を開いたページのダウンロードボタンの場所
 const PIC_END = ".gtm-illust-work-scroll-finish-reading" // 画像が複数ある場合の最後の画像
 const UGO_SRC = ".sc-tu09d3-1"; // うごイラ
-const TAG_SELECTOR = ".sc-2e5fdaf5-1"; // タグ
-const AUTHOR = ".sc-c8fc2d23-6"; // 作者名
+const TAG_SELECTOR = ".sc-1ae586a6-1"; // タグ
+const AUTHOR = ".sc-8f427104-6"; // 作者名
 const POST_DATETIME = ".sc-cd2988f0-1"; // 投稿日時
 
 const HEADERS = {
@@ -1101,7 +1101,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     function getCommonInfo(){
         //获取标题
-        let name = document.getElementsByClassName("sc-cd2a148e-3")[0]; // タイトルとか
+        let name = document.getElementsByClassName("sc-d4cbc2e2-3")[0]; // タイトルとか
         if(name === undefined){
             name = document.title;
         }else{
