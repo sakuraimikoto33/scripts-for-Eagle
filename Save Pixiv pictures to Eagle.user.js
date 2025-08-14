@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.7.2
+// @version                 0.7.3
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -1108,7 +1108,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             name = name.textContent;
         }
         // 获取描述(Eagle2.0版本以下因bug无法生效)
-        let annotationElement = document.querySelector(".sc-45d4878c-0 [id^='expandable-paragraph-']");
+        let annotationElement = document.querySelector(".sc-fae7cc48-0 [id^='expandable-paragraph-']"); // Description
         let annotation = annotationElement;
         /* //获取描述(Eagle2.0版本以下因bug无法生效)
         let annotation = document.getElementById("expandable-paragraph-0"); */
