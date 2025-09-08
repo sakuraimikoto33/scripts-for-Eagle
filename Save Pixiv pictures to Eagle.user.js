@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.7.4
+// @version                 0.7.5
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -87,7 +87,7 @@ const SELECT_URL = "span:first";
 const SELECT_CHECK = "input.sc-8ggyxi-4";
 
 // 作品詳細ページ
-const BUTTON_POS = ".sc-d1c020eb-0"; // ダウンロードボタンの場所
+const BUTTON_POS = ".sc-f2412021-0"; // ダウンロードボタンの場所
 const PIC_SRC = ".sc-dba767bd-3"; // 画像の場所
 const SHOW_ALL_BUTTON = ".sc-9222a8f6-2"; // "すべてを見る"ボタン
 const MANGA_SRC = ".gtm-expand-full-size-illust" // 漫画の画像の場所
