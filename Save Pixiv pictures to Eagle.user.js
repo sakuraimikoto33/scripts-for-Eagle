@@ -10,7 +10,7 @@
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon		            https://www.pixiv.net/favicon.ico
-// @version                 0.7.5
+// @version                 0.7.7
 // @author                  miracleXL
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
@@ -68,15 +68,15 @@ if(patt.source === "[object Object]"){
 const edit_folder_info = 20210401; // 支持修改文件夹信息的版本build号
 const create_child_folder = 20210806; // 支持创建子文件夹的版本build号
 
-// 各种页面元素JQuery选择器
-const PAGE_SELECTOR = ".sc-a57c16e6-0"; // Pixiv首页及用户页图片选择器
-const BUTTON_SELECTOR = ".sc-a6755c3a-1"; // 使用添加选择框的方式时的下载按钮位置
-const NEW_ILLUST_BUTTON = ".sc-a0b4b67e-0"; // 新作品页按键位置
-const RANK_PAGE_BUTTON = "nav.column-menu"; // 排行榜按键位置
-const DL_ILLUST_BUTTON = ".sc-iasfms-2"; // 不使用复选框时，下载单张图片的按键位置
-const SHOW_ALL = "a.sc-d98f2c-0.sc-s46o24-1" // 用户页面显示全部图片的按键位置
-const FIRST_PAGE = "a.sc-xhhh7v-1-filterProps-Styled-Component:eq(1)" // 翻页第一页按键位置
-const NEXT_PAGE = "a.sc-xhhh7v-1-filterProps-Styled-Component:eq(-1)" // 用户artwork页面翻页按键位置
+// 各種ページ要素セレクタ（現行DOMクラス＋構造セレクタによるフォールバック）
+const PAGE_SELECTOR = "div.sc-aa16d79e-0, .sc-a57c16e6-0"; // Pixivトップ・ユーザー・検索等のサムネイル枠
+const BUTTON_SELECTOR = "div.sc-a5c26f85-2, .sc-a6755c3a-1"; // チェックボックス方式のダウンロードボタン配置先
+const NEW_ILLUST_BUTTON = ".sc-a0b4b67e-0"; // フォロー新着ページのボタン配置先
+const RANK_PAGE_BUTTON = "nav.column-menu"; // 旧ランキングメニュー位置（新レイアウトは <ol> 上部に自動挿入）
+const DL_ILLUST_BUTTON = "[data-ga4-label='bookmark_button'], .sc-iasfms-2"; // 個別ダウンロードアイコン配置先
+const SHOW_ALL = "a[href$='/artworks'], a[href$='/illustrations']"; // ユーザーページ「すべて見る」ボタン
+const FIRST_PAGE = "nav a[href*='p=1']:first"; // ページネーション最初のページ
+const NEXT_PAGE = "nav a[href*='p=']:last"; // ページネーション次のページ
 
 // ブックマーク
 const BOOKMARKS_BUTTON = "div.sc-1u8zqt7-0"; // 管理收藏按键
@@ -84,20 +84,20 @@ const BDL_BUTTON_POS = "div.sc-13ywrd6-4"; // 管理收藏中下载按键位置
 const OVER_BUTTON = ".sc-1ij5ui8-0"; // 管理收藏结束按键
 const BOOKMARK_SELECT = "div[type=illust]"; // 管理收藏页图片选择器
 const SELECT_URL = "span:first";
-const SELECT_CHECK = "input.sc-8ggyxi-4";
+const SELECT_CHECK = "input[type='checkbox'], input.sc-8ggyxi-4";
 
 // 作品詳細ページ
-const BUTTON_POS = ".sc-f2412021-0"; // ダウンロードボタンの場所
-const PIC_SRC = ".sc-dba767bd-3"; // 画像の場所
-const SHOW_ALL_BUTTON = ".sc-9222a8f6-2"; // "すべてを見る"ボタン
-const MANGA_SRC = ".gtm-expand-full-size-illust" // 漫画の画像の場所
-const READ_MANGA = ".sc-9222a8f6-2" // "作品を読む"ボタン
-const MANGA_POS = ".sc-39f884ba-7" // 漫画を開いたページのダウンロードボタンの場所
-const PIC_END = ".gtm-illust-work-scroll-finish-reading" // 画像が複数ある場合の最後の画像
-const UGO_SRC = ".sc-tu09d3-1"; // うごイラ
-const TAG_SELECTOR = ".sc-1ae586a6-1"; // タグ
-const AUTHOR = ".sc-8f427104-6"; // 作者名
-const POST_DATETIME = ".sc-cd2988f0-1"; // 投稿日時
+const BUTTON_POS = "main section section, .sc-965831fb-0, .sc-f2412021-0"; // ダウンロードボタンの場所
+const PIC_SRC = "main figure a[href*='/img-original/']:not([data-page]), .sc-d1db5e52-3, .sc-dba767bd-3"; // 画像の場所
+const SHOW_ALL_BUTTON = "button.sc-e8a6a7d6-0, .sc-9222a8f6-2"; // "すべてを見る"ボタン
+const MANGA_SRC = "a[data-page][href*='/img-original/'], .gtm-expand-full-size-illust"; // 漫画の画像の場所
+const READ_MANGA = "button.sc-e8a6a7d6-0, .sc-9222a8f6-2"; // "作品を読む"ボタン
+const MANGA_POS = ".gtm-manga-viewer-close-icon, .sc-d1ff7b8c-2, .sc-39f884ba-7"; // 漫画を開いたページのダウンロードボタンの場所
+const PIC_END = ".gtm-illust-work-scroll-finish-reading, .gtm-medium-work-expanded-view"; // 画像展開検知用要素
+const UGO_SRC = "main figure canvas, .sc-6d2de923-1, .sc-tu09d3-1"; // うごイラ
+const TAG_SELECTOR = "main figcaption footer ul > li, .sc-4673b1e3-1, .sc-1ae586a6-1"; // タグ
+const AUTHOR = ".sc-5049302d-6, .sc-8f427104-6"; // 作者名
+const POST_DATETIME = "main figcaption time[datetime], time[datetime], .sc-cd2988f0-1"; // 投稿日時
 
 const HEADERS = {
     "referer": "https://www.pixiv.net/",
@@ -122,10 +122,19 @@ var folders_need_create = []; // {author, pid}
 var download_list = []; // {urls, allPage}
 var data_list = {}; // {url: {data, author, authorId}}
 var build_ver = ""; // Eagle build version
-var run_mode = "else"; // "else" || "image" || "manga" || "ugoira
+var run_mode = "else"; // "else" || "image" || "multi_images" || "manga" || "ugoira"
 
 function isDarkMode(){
-    return document.getElementsByTagName("html")[0].getAttribute("data-theme") === "dark";
+    const themeAttr = document.documentElement.getAttribute("data-theme");
+    if (themeAttr === "dark") return true;
+    if (themeAttr === "light") return false;
+    const bg = window.getComputedStyle(document.body || document.documentElement).backgroundColor || "";
+    const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+    if (m) {
+        const lum = (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) / 255;
+        return lum < 0.4;
+    }
+    return false;
 }
 
 const config_div = createConfigPage();
@@ -140,6 +149,367 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         return;
     }
 
+    // --- DOM・URL・API ヘルパー関数 ---
+
+    // URLまたはパスから作品IDを抽出
+    function extractIllustId(url) {
+        if (!url) return null;
+        const m = String(url).match(/\/artworks\/(\d+)/) || String(url).match(/[?&]illust_id=(\d+)/);
+        return m ? m[1] : null;
+    }
+
+    // 作品URLを正規化（#1 等のハッシュを除去）
+    function normalizeArtworkUrl(href) {
+        if (!href) return "";
+        const id = extractIllustId(href);
+        if (id) {
+            return `https://www.pixiv.net/artworks/${id}`;
+        }
+        try {
+            const u = new URL(href, location.origin);
+            u.hash = "";
+            return u.href;
+        } catch (e) {
+            return href;
+        }
+    }
+
+    // HTML文字列から改行を維持したプレーンテキストを取得
+    function htmlToPlainText(htmlStr) {
+        if (!htmlStr) return "";
+        const replaced = String(htmlStr).replace(/<br\s*\/?>/gi, "\n");
+        const temp = document.createElement("div");
+        temp.innerHTML = replaced;
+        return (temp.textContent || "").trim();
+    }
+
+    // DOM要素から改行を維持したテキストを取得
+    function elementToPlainText(el) {
+        if (!el) return "";
+        return htmlToPlainText(el.innerHTML);
+    }
+
+    // 作品詳細ページのメインfigure（一覧ページのアイコンfigureやリンク内サムネイルfigureは除外）
+    function getMainArtworkFigure() {
+        const path = location.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, "");
+        if (!/^\/artworks\/\d+/.test(path)) return null;
+        const main = document.querySelector("main");
+        if (!main) return null;
+        const figures = main.querySelectorAll("figure");
+        for (let i = 0; i < figures.length; i++) {
+            if (!figures[i].closest("a, button, aside, [role='img']")) {
+                return figures[i];
+            }
+        }
+        return null;
+    }
+
+    // 作品詳細ページのアクションバー（いいね・ブックマーク・シェアのsection）を取得
+    function getArtworkToolbar() {
+        const main = document.querySelector("main");
+        if (!main) return null;
+        const figure = getMainArtworkFigure();
+        const sections = main.querySelectorAll("section");
+        for (let i = 0; i < sections.length; i++) {
+            const sec = sections[i];
+            if (figure && !(figure.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+                continue;
+            }
+            if (
+                sec.querySelector("button.gtm-main-bookmark") ||
+                sec.querySelector("a[href*='/bookmark_add.php']") ||
+                sec.querySelector(".gtm-manga-replytree-modal-open") ||
+                sec.querySelector("button svg")
+            ) {
+                return sec;
+            }
+        }
+        return document.querySelector(".sc-965831fb-0, .sc-f2412021-0");
+    }
+
+    // 作品詳細ページの「すべてを見る / 作品を読む」ボタンを取得
+    function getShowAllButton() {
+        const toolbar = getArtworkToolbar();
+        if (toolbar && toolbar.parentElement) {
+            const children = toolbar.parentElement.children;
+            for (let i = 0; i < children.length; i++) {
+                if (children[i] !== toolbar && children[i].tagName === "BUTTON") {
+                    return children[i];
+                }
+            }
+        }
+        return document.querySelector(SHOW_ALL_BUTTON);
+    }
+
+    // 「作品を読む」（マンガモード）ボタンかどうかを判定（日・中・英・韓対応）
+    function isMangaExpandButton(btn) {
+        if (!btn) return false;
+        const text = (btn.textContent || "").trim();
+        if (
+            text === "すべてを見る" ||
+            text === "查看全部" ||
+            text === "Show all" ||
+            text === "모두 보기"
+        ) {
+            return false;
+        }
+        if (
+            text === "作品を読む" ||
+            text === "阅读作品" ||
+            text === "閱讀作品" ||
+            text === "작품 읽기" ||
+            /^read\b/i.test(text)
+        ) {
+            return true;
+        }
+        return text.includes("読") || text.includes("读");
+    }
+
+    // うごイラ判定
+    function isUgoiraArtwork() {
+        const fig = getMainArtworkFigure();
+        if (fig && fig.querySelector("canvas")) return true;
+        return document.querySelector(".sc-6d2de923-1, .sc-tu09d3-1") !== null;
+    }
+
+    // 作品詳細ページの元画像リンク一覧を取得
+    function getArtworkImageLinks() {
+        const fig = getMainArtworkFigure();
+        if (fig) {
+            const links = fig.querySelectorAll("a[href*='/img-original/']:not([data-page])");
+            if (links.length > 0) return $(links);
+        }
+        return $(PIC_SRC);
+    }
+
+    // 作品詳細ページのダウンロードボタン用スタイルシートを注入（ボタン形状・折り返し防止・ダークモード対応）
+    function ensureArtworkButtonStyles() {
+        if (document.getElementById("eagle-pixiv-artwork-btn-style")) return;
+        const style = document.createElement("style");
+        style.id = "eagle-pixiv-artwork-btn-style";
+        style.textContent = `
+            .eagle-artwork-btn-wrap {
+                margin-right: 16px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                flex: 0 0 auto !important;
+                flex-shrink: 0 !important;
+            }
+            .eagle-artwork-dl-btn {
+                appearance: none;
+                -webkit-appearance: none;
+                box-sizing: border-box !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 6px !important;
+                height: 32px !important;
+                width: auto !important;
+                min-width: max-content !important;
+                padding: 0 16px !important;
+                border-radius: 9999px !important;
+                border: 1px solid rgba(0, 0, 0, 0.14) !important;
+                background-color: rgba(0, 0, 0, 0.05) !important;
+                color: #1f1f1f !important;
+                font-family: inherit !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
+                white-space: nowrap !important;
+                word-break: keep-all !important;
+                overflow-wrap: normal !important;
+                flex: 0 0 auto !important;
+                flex-shrink: 0 !important;
+                cursor: pointer !important;
+                user-select: none !important;
+                transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease !important;
+            }
+            .eagle-artwork-dl-btn:hover {
+                background-color: rgba(0, 0, 0, 0.10) !important;
+                border-color: rgba(0, 0, 0, 0.24) !important;
+            }
+            .eagle-artwork-dl-btn:active {
+                transform: translateY(1px);
+            }
+            html[data-theme="dark"] .eagle-artwork-dl-btn,
+            body[data-theme="dark"] .eagle-artwork-dl-btn,
+            .eagle-artwork-dl-btn.eagle-dark {
+                border-color: rgba(255, 255, 255, 0.22) !important;
+                background-color: rgba(255, 255, 255, 0.10) !important;
+                color: #f5f5f5 !important;
+            }
+            html[data-theme="dark"] .eagle-artwork-dl-btn:hover,
+            body[data-theme="dark"] .eagle-artwork-dl-btn:hover,
+            .eagle-artwork-dl-btn.eagle-dark:hover {
+                background-color: rgba(255, 255, 255, 0.18) !important;
+                border-color: rgba(255, 255, 255, 0.34) !important;
+            }
+            .eagle-artwork-dl-btn.eagle-downloaded {
+                color: #0096fa !important;
+                border-color: #0096fa !important;
+                background-color: rgba(0, 150, 250, 0.10) !important;
+            }
+            html[data-theme="dark"] .eagle-artwork-dl-btn.eagle-downloaded,
+            body[data-theme="dark"] .eagle-artwork-dl-btn.eagle-downloaded,
+            .eagle-artwork-dl-btn.eagle-dark.eagle-downloaded {
+                color: #3ea8ff !important;
+                border-color: #3ea8ff !important;
+                background-color: rgba(0, 150, 250, 0.18) !important;
+            }
+            .eagle-artwork-dl-btn > span {
+                display: inline-block !important;
+                white-space: nowrap !important;
+                word-break: keep-all !important;
+                line-height: 1 !important;
+            }
+        `;
+        (document.head || document.documentElement).appendChild(style);
+    }
+
+    // 自動いいね＋ブックマーク（ADD_TO_FAVOR有効時）
+    function triggerAutoFavor(toolbar) {
+        if (!addToFavor) return;
+        try {
+            const root = toolbar || getArtworkToolbar() || document;
+            const buttons = root.querySelectorAll("button:not(.eagle-artwork-dl-btn)");
+            for (let i = 0; i < buttons.length; i++) {
+                const btn = buttons[i];
+                if (btn.closest(".eagle-artwork-btn-wrap")) continue;
+                if (btn.classList.contains("gtm-main-bookmark")) continue;
+                if (btn.getAttribute("aria-haspopup") === "true") continue;
+                const svg = btn.querySelector("svg");
+                const span = btn.querySelector("span");
+                if ((svg && span && span.textContent.trim() !== "") || btn.classList.contains("_35vRH4a")) {
+                    btn.click();
+                    break;
+                }
+            }
+            const bmk = document.querySelector("button.gtm-main-bookmark");
+            if (bmk) bmk.click();
+        } catch (e) {}
+    }
+
+    // サムネイル用リンクかどうか判定（タイトル文字列のみのリンクやメイン画像は除外）
+    function isArtworkThumbnailLink(a) {
+        if (!a || a.tagName !== "A") return false;
+        const href = a.getAttribute("href") || "";
+        if (!/\/artworks\/\d+/.test(href)) return false;
+        const mainFig = getMainArtworkFigure();
+        if (mainFig && mainFig.contains(a)) return false;
+        if (!a.querySelector("img, figure")) return false;
+        return true;
+    }
+
+    // サムネイルリンクからチェックボックスを配置する親ボックスを解決
+    function resolveThumbnailBox(a) {
+        const legacyRank = a.closest(".ranking-image-item");
+        if (legacyRank) return legacyRank;
+        const knownBox = a.closest("div.sc-aa16d79e-0, .sc-a57c16e6-0");
+        if (knownBox) return knownBox;
+        const parent = a.parentElement;
+        if (parent) {
+            const allLinks = parent.querySelectorAll("a[href*='/artworks/']");
+            const distinctIds = new Set();
+            for (let i = 0; i < allLinks.length; i++) {
+                if (isArtworkThumbnailLink(allLinks[i])) {
+                    const id = extractIllustId(allLinks[i].getAttribute("href") || "");
+                    distinctIds.add(id || String(i));
+                }
+            }
+            if (distinctIds.size === 1) return parent;
+        }
+        return a;
+    }
+
+    // チェックボックスまたはボタン要素から対応する作品URLを取得
+    function resolveArtworkUrlFromControl(el) {
+        if (!el) return "";
+        const mainFig = getMainArtworkFigure();
+        if (mainFig && mainFig.contains(el)) {
+            const next = el.parentElement ? el.parentElement.nextElementSibling : null;
+            if (next && next.href) return next.href;
+        }
+        let cur = el.parentElement;
+        while (cur && cur !== document.body) {
+            if (cur.tagName === "A" && /\/artworks\/\d+/.test(cur.getAttribute("href") || "")) {
+                return normalizeArtworkUrl(cur.href || cur.getAttribute("href"));
+            }
+            const nextSib = cur.nextElementSibling;
+            if (nextSib) {
+                if (nextSib.tagName === "A" && /\/artworks\/\d+/.test(nextSib.getAttribute("href") || "")) {
+                    return normalizeArtworkUrl(nextSib.href || nextSib.getAttribute("href"));
+                }
+                const innerA = nextSib.querySelector ? nextSib.querySelector("a[href*='/artworks/']") : null;
+                if (innerA) {
+                    return normalizeArtworkUrl(innerA.href || innerA.getAttribute("href"));
+                }
+            }
+            const linkInBox = cur.querySelector ? cur.querySelector("a[href*='/artworks/']") : null;
+            if (linkInBox) {
+                return normalizeArtworkUrl(linkInBox.href || linkInBox.getAttribute("href"));
+            }
+            cur = cur.parentElement;
+        }
+        return el.dataset && el.dataset.artworkUrl ? el.dataset.artworkUrl : "";
+    }
+
+    // Pixiv公式AJAX APIから作品メタデータを取得（#meta-preload-data 廃止対応）
+    async function fetchPixivIllustAjax(illustId) {
+        const resp = await fetch(`https://www.pixiv.net/ajax/illust/${illustId}`, {
+            credentials: "same-origin",
+            headers: { "accept": "application/json" }
+        });
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} fetching /ajax/illust/${illustId}`);
+        }
+        const json = await resp.json();
+        if (json.error || !json.body) {
+            throw new Error(json.message || "Invalid response from /ajax/illust");
+        }
+        return json.body;
+    }
+
+    // Pixiv公式AJAX APIから全ページ元画像URL一覧を取得
+    async function fetchPixivIllustPagesAjax(illustId) {
+        const resp = await fetch(`https://www.pixiv.net/ajax/illust/${illustId}/pages`, {
+            credentials: "same-origin",
+            headers: { "accept": "application/json" }
+        });
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} fetching /ajax/illust/${illustId}/pages`);
+        }
+        const json = await resp.json();
+        if (json.error || !Array.isArray(json.body)) {
+            throw new Error(json.message || "Invalid response from /ajax/illust/pages");
+        }
+        return json.body.map((p) => p.urls && p.urls.original).filter(Boolean);
+    }
+
+    // APIレスポンスからEagle用タグ配列を構築
+    function extractTagsFromIllustData(illustData, author) {
+        let tags = [];
+        if (saveTags && illustData.tags && Array.isArray(illustData.tags.tags)) {
+            for (let tag of illustData.tags.tags) {
+                if (tag.translation && Object.keys(tag.translation).length > 0) {
+                    if (tagTranslation != 1) {
+                        tags.push(tag.tag);
+                    }
+                    if (tagTranslation != 0) {
+                        for (let trans of Object.values(tag.translation)) {
+                            if (trans) tags.push(trans);
+                        }
+                    }
+                } else {
+                    tags.push(tag.tag);
+                }
+            }
+        }
+        if (tagAuthor && author) {
+            tags.push(author);
+        }
+        return tags;
+    }
+
     function checkEagleStatus(){
         if (build_ver != "") return;
         // 获取应用版本
@@ -147,7 +517,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             url: EAGLE_APP_INFO_URL,
             method: "GET",
             onload: function(response) {
-                if(response.statusText !== "OK"){
+                if(response.statusText !== "OK" && response.status !== 200){
                     console.log(`请检查eagle是否打开！`);
                     console.log(response);
                     alert("下载失败！")
@@ -165,7 +535,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             onload: function(response) {
                 if(response.status !== 200){
                     alert(`请检查eagle是否打开！`);
-                    reject();
+                    return;
                 }
                 folders = JSON.parse(response.response).data;
             }
@@ -185,54 +555,264 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         };
     };
     history.pushState = _wr('pushState');
-    history.replaceState = _wr('replaceState')
-    window.addEventListener('replaceState', function(e) {
+    history.replaceState = _wr('replaceState');
+    window.addEventListener('replaceState', function() {
         main();
     });
-    window.addEventListener('pushState', function(e) {
+    window.addEventListener('pushState', function() {
         main();
     });
+    window.addEventListener('popstate', function() {
+        main();
+    });
+
+    // DOM変化を監視して動的追加されるサムネイル・セクション・SPA遷移に追従
+    let scanScheduled = false;
+    function scheduleDomScan() {
+        if (scanScheduled) return;
+        scanScheduled = true;
+        setTimeout(() => {
+            scanScheduled = false;
+            scanPageElements();
+        }, 150);
+    }
+
+    if (document.body) {
+        const domObserver = new MutationObserver(() => {
+            scheduleDomScan();
+        });
+        domObserver.observe(document.body, { childList: true, subtree: true });
+    }
 
     main();
 
     var waitingForRun; // URL发生变化时，在新页面调用的函数
 
     function main(){
-        // console.log("main")
         if (waitingForRun){
             waitingForRun();
             waitingForRun = undefined;
         }
-        // 先处理还未完成改版的旧页面和一些特殊情况
-        if(document.URL.startsWith("https://www.pixiv.net/bookmark_new_illust.php")){
+        const path = location.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, "");
+
+        if(path.startsWith("/bookmark_new_illust")){
             // 关注用户新作品
             waitForKeyElements(NEW_ILLUST_BUTTON, newIllustPage, true);
         }
-        else if(document.URL.startsWith("https://www.pixiv.net/ranking.php")){
-            // 排行榜
-            waitForKeyElements(".ranking-image-item", (element)=>{
-                element.before(createCheckbox());
-            }, false);
+        else if(path.startsWith("/ranking.php") || path.startsWith("/ranking_area.php")){
+            // 排行榜（旧レイアウト・新レイアウト両対応）
+            if (useCheckbox) {
+                waitForKeyElements(".ranking-image-item", (element)=>{
+                    if (!element.prev().find(".to_eagle").length) {
+                        element.before(createCheckbox());
+                    }
+                }, false);
+            }
             rankingPage();
         }
-        else if (document.URL.startsWith("https://www.pixiv.net/users/")){
+        else if (path.startsWith("/users/")){
             // 用户主页通用
             waitForKeyElements(BUTTON_SELECTOR, userPage, true, undefined, true);
-            // // 收藏页面
-            // if(document.URL.search("bookmarks") !== -1){
-            //     waitForKeyElements(BOOKMARKS_BUTTON, bookmarksPage, true);
-            // }
         }
 
-        // 新版页面
-        waitForKeyElements(BUTTON_POS, setMode, false); // artwork/** 图片详情页面
-        waitForKeyElements("section", newPageCommon, false); // 通用样式
-        if(useCheckbox){
-            // 为所有图片添加复选框，但是不一定有对应的下载按键
-            waitForKeyElements(PAGE_SELECTOR, (elem)=>{
-                elem.prepend(createCheckbox());
-            }, false);
+        // 新版页面・構造ベース汎用スキャン
+        waitForKeyElements(BUTTON_POS, setMode, false);
+        scanPageElements();
+    }
+
+    // 現行Pixivの全ページ構造に対応するサムネイル＆一括ボタン注入スキャン
+    function scanPageElements() {
+        const path = location.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, "");
+
+        // 1. 作品詳細ページのボタン確認（SPA遷移時の再マウント含む）
+        if (/^\/artworks\/\d+/.test(path)) {
+            const toolbar = getArtworkToolbar();
+            if (toolbar) {
+                setMode();
+            }
         }
+
+        // 2. ランキングページのツールバー注入（新旧両対応）
+        if (path.startsWith("/ranking.php") || path.startsWith("/ranking_area.php")) {
+            rankingPage();
+        }
+
+        // 3. すべての作品サムネイルにチェックボックスまたは個別DLボタンを追加
+        const isUgoiraRanking = (path.startsWith("/ranking.php") || path.startsWith("/ranking_area.php")) && location.search.indexOf("content=ugoira") !== -1;
+        if (!isUgoiraRanking) {
+            const links = document.querySelectorAll("a[href*='/artworks/']");
+            for (let i = 0; i < links.length; i++) {
+                const a = links[i];
+                if (!isArtworkThumbnailLink(a)) continue;
+                const box = resolveThumbnailBox(a);
+                if (!box) continue;
+                if (useCheckbox) {
+                    if (box.classList && box.classList.contains("ranking-image-item")) {
+                        if (!(box.previousElementSibling && box.previousElementSibling.querySelector && box.previousElementSibling.querySelector(".to_eagle"))) {
+                            box.before(createCheckbox(normalizeArtworkUrl(a.href)));
+                        }
+                        continue;
+                    }
+                    if (!box.querySelector(".to_eagle")) {
+                        const cs = window.getComputedStyle(box);
+                        if (cs && cs.position === "static") {
+                            box.style.position = "relative";
+                        }
+                        box.prepend(createCheckbox(normalizeArtworkUrl(a.href)));
+                    }
+                } else {
+                    if (!box.querySelector(".dl_to_eagle")) {
+                        const bmkPos = box.querySelector(DL_ILLUST_BUTTON);
+                        if (bmkPos && bmkPos.parentElement) {
+                            bmkPos.parentElement.appendChild(addDownloadButton(normalizeArtworkUrl(a.href)));
+                        } else {
+                            const cs = window.getComputedStyle(box);
+                            if (cs && cs.position === "static") {
+                                box.style.position = "relative";
+                            }
+                            box.appendChild(addDownloadButton(normalizeArtworkUrl(a.href)));
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. チェックボックス方式の時、各サムネイル一覧セクションのヘッダーへ「全選択 / キャンセル / ダウンロード」を追加
+        if (useCheckbox && !(path.startsWith("/ranking.php") || path.startsWith("/ranking_area.php"))) {
+            mountSectionToolbars();
+        }
+    }
+
+    // 一覧セクションを検出し、重複なく一括操作ボタンを配置
+    function mountSectionToolbars() {
+        const mainFig = getMainArtworkFigure();
+        const scopes = [];
+        const seenScopes = new Set();
+
+        function registerScope(scopeEl, headerEl, fallbackBeforeEl) {
+            if (!scopeEl || seenScopes.has(scopeEl)) return;
+            if (mainFig && scopeEl.contains(mainFig)) return;
+            seenScopes.add(scopeEl);
+            scopes.push({ scopeEl, headerEl, fallbackBeforeEl });
+        }
+
+        // (a) <section> ベースのリスト（トップページ、フォロー新着、ユーザーホーム、関連作品等）
+        const sections = document.querySelectorAll("section");
+        for (let i = 0; i < sections.length; i++) {
+            const sec = sections[i];
+            if (mainFig && sec.contains(mainFig)) {
+                // 作品詳細ページのメインsection内にある「作者の他の作品」ブロックを個別に検出
+                const children = sec.children;
+                for (let j = 0; j < children.length; j++) {
+                    const child = children[j];
+                    if (!child.contains(mainFig) && child.querySelector("a[href*='/artworks/'] img, a[href*='/artworks/'] figure")) {
+                        const h = findHeaderInScope(child);
+                        registerScope(child, h, child.firstElementChild);
+                    }
+                }
+                continue;
+            }
+            if (sec.querySelector("a[href*='/artworks/'] img, a[href*='/artworks/'] figure")) {
+                const h = findHeaderInScope(sec);
+                registerScope(sec, h, sec.firstElementChild);
+            }
+        }
+
+        // (b) タグ検索ページ等の [data-ga4-label="works_content"]
+        const worksContents = document.querySelectorAll("div[data-ga4-label='works_content']");
+        for (let i = 0; i < worksContents.length; i++) {
+            const wc = worksContents[i];
+            if (isInsideMountedScope(wc, seenScopes)) continue;
+            if (wc.querySelector("a[href*='/artworks/'] img, a[href*='/artworks/'] figure")) {
+                const h = findHeaderInScope(wc) || wc.firstElementChild;
+                registerScope(wc, h, wc.firstElementChild);
+            }
+        }
+
+        // (c) <section> を持たないユーザーイラスト/マンガ/ブックマーク一覧 (ul > li a[href*="/artworks/"])
+        const uls = document.querySelectorAll("ul");
+        for (let i = 0; i < uls.length; i++) {
+            const ul = uls[i];
+            if (isInsideMountedScope(ul, seenScopes)) continue;
+            if (!ul.querySelector("li a[href*='/artworks/'] img, li a[href*='/artworks/'] figure")) continue;
+            let scopeEl = ul.parentElement || ul;
+            let headerEl = null;
+            let cur = ul.parentElement;
+            for (let depth = 0; depth < 3 && cur && cur !== document.body; depth++) {
+                if (mainFig && cur.contains(mainFig)) break;
+                const candidate = findHeaderBeforeList(cur, ul);
+                if (candidate) {
+                    scopeEl = cur;
+                    headerEl = candidate;
+                    break;
+                }
+                cur = cur.parentElement;
+            }
+            registerScope(scopeEl, headerEl, ul);
+        }
+
+        for (let i = 0; i < scopes.length; i++) {
+            const { scopeEl, headerEl, fallbackBeforeEl } = scopes[i];
+            if (scopeEl.dataset.eagleToolbarMounted === "1" || scopeEl.querySelector(".button_to_eagle")) {
+                scopeEl.dataset.eagleToolbarMounted = "1";
+                continue;
+            }
+            const [button1, button2, button3] = createThreeButtons(scopeEl);
+            if (headerEl) {
+                headerEl.appendChild(button1);
+                headerEl.appendChild(button2);
+                headerEl.appendChild(button3);
+            } else if (fallbackBeforeEl && fallbackBeforeEl.parentElement) {
+                const bar = document.createElement("div");
+                bar.className = "eagle_toolbar_fallback";
+                bar.style.cssText = "display: flex; align-items: center; margin: 8px 0;";
+                bar.appendChild(button1);
+                bar.appendChild(button2);
+                bar.appendChild(button3);
+                fallbackBeforeEl.parentElement.insertBefore(bar, fallbackBeforeEl);
+            }
+            scopeEl.dataset.eagleToolbarMounted = "1";
+        }
+    }
+
+    function isInsideMountedScope(el, seenScopes) {
+        let cur = el;
+        while (cur && cur !== document.body) {
+            if (seenScopes.has(cur) || cur.dataset.eagleToolbarMounted === "1") return true;
+            cur = cur.parentElement;
+        }
+        return false;
+    }
+
+    function findHeaderInScope(scopeEl) {
+        const explicit = scopeEl.querySelector(`${BUTTON_SELECTOR}, ${NEW_ILLUST_BUTTON}`);
+        if (explicit) return explicit;
+        const headings = scopeEl.querySelectorAll("h2, h3");
+        for (let i = 0; i < headings.length; i++) {
+            const h = headings[i];
+            if (h.closest("li") || h.closest("figcaption")) continue;
+            if (h.parentElement && h.parentElement !== scopeEl) {
+                return h.parentElement;
+            }
+            return h;
+        }
+        return null;
+    }
+
+    function findHeaderBeforeList(container, listEl) {
+        const explicit = container.querySelector(`${BUTTON_SELECTOR}, ${NEW_ILLUST_BUTTON}`);
+        if (explicit && (explicit.compareDocumentPosition(listEl) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+            return explicit;
+        }
+        const headings = container.querySelectorAll("h2, h3");
+        for (let i = 0; i < headings.length; i++) {
+            const h = headings[i];
+            if (h.closest("li") || h.closest("figcaption")) continue;
+            if (h.compareDocumentPosition(listEl) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                return (h.parentElement && !h.parentElement.contains(listEl)) ? h.parentElement : h;
+            }
+        }
+        return null;
     }
 
     function download(data){
@@ -243,7 +823,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             method: "POST",
             data: JSON.stringify(data),
             onload: function(response) {
-                if(response.statusText !== "OK"){
+                if(response.statusText !== "OK" && response.status !== 200){
                     console.log(`请检查eagle是否打开！`);
                     console.log(response);
                     console.log(data);
@@ -255,8 +835,10 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     // 为确保不反复创建文件夹以及网站报错429，先将所有待下载数据保存到列表
     function addToDownloadList(url, allPage = false){
-        if (url in data_list) return;
-        download_list.push({url, allPage})
+        url = normalizeArtworkUrl(url);
+        if (!url || url in data_list) return;
+        if (download_list.some((entry) => entry.url === url)) return;
+        download_list.push({url, allPage});
     }
 
     async function parseDownloadList(){
@@ -266,26 +848,33 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             let allPage = download_list[page_num]["allPage"];
             let data /* [{data, author, authorId}] */;
             await sleep(waitTime);
-            if (allPage){
-                data = await getImagesPage(url);
-                getFolderId(data[0].author, data[0].authorId);
-                // console.log(data);
-                data_list[url] = data;
-                count += data.length;
-            }
-            else{
-                data = await getImagePage(url);
-                getFolderId(data.author, data.authorId).then((dlFolderId)=>{
-                    if(dlFolderId === undefined){
-                        console.log(`创建文件夹失败！artist: ${data.author}, id: ${data.authorId}`)
+            try {
+                if (allPage){
+                    data = await getImagesPage(url);
+                    if (data && data.length > 0) {
+                        await getFolderId(data[0].author, data[0].authorId);
+                        data_list[url] = data;
+                        count += data.length;
                     }
-                });
-                data_list[url] = [data];
-                count += 1;
+                }
+                else{
+                    data = await getImagePage(url);
+                    if (data) {
+                        getFolderId(data.author, data.authorId).then((dlFolderId)=>{
+                            if(dlFolderId === undefined){
+                                console.log(`创建文件夹失败！artist: ${data.author}, id: ${data.authorId}`)
+                            }
+                        });
+                        data_list[url] = [data];
+                        count += 1;
+                    }
+                }
+                console.log(`已解析${Number(page_num) + 1}个链接，共${count}个项目`);
+            } catch (e) {
+                console.error(`解析失败: ${url}`, e);
             }
-            console.log(`已解析${page_num}个链接，共${count}个项目`);
         }
-        download_list = []
+        download_list = [];
         return count;
     }
 
@@ -295,11 +884,13 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             checkEagleStatus();
             return;
         }
-        // return console.log(download_list);
+        if (download_list.length === 0) return;
+        const prevMode = run_mode;
+        run_mode = "else";
         console.log("开始解析下载列表");
         let items_num = await parseDownloadList();
         console.log("解析完成");
-        console.log(`需要创建文件夹：${folders_need_create.length}`)
+        console.log(`需要创建文件夹：${folders_need_create.length}`);
         for(let folder of folders_need_create){
             console.log(folder);
             await createFolder(folder.author, folder.pid);
@@ -307,7 +898,6 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         console.log(`文件夹创建完成！开始下载，共${items_num}项`);
         for(let url in data_list){
             for (let data of data_list[url]){
-                // console.log(data); /* {data|item, author, authorId} */
                 getFolderId(data.author, data.authorId).then((dlFolderId)=>{
                     if(dlFolderId === undefined){
                         console.log("创建文件夹失败！尝试直接下载……")
@@ -321,17 +911,18 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         }
         data_list = {};
         folders_need_create = [];
+        run_mode = prevMode;
     }
 
     function downloadAll(data){
         console.log(data);
-        if(!data || data.length === 0) return;
+        if(!data || !data.items || data.items.length === 0) return;
         GM_xmlhttpRequest({
             url: EAGLE_IMPORT_API_URLS,
             method: "POST",
             data: JSON.stringify(data),
             onload: function(response) {
-                if(response.statusText !== "OK"){
+                if(response.statusText !== "OK" && response.status !== 200){
                     alert("下载失败！");
                     console.log(`请检查eagle是否打开！`);
                     console.log(response);
@@ -342,14 +933,25 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     // 网站改版后页面通用样式
     function newPageCommon(element){
+        const scope = element ? (element[0] || element) : document.querySelector("section");
+        if (!scope) return;
         if(useCheckbox){
-            let [button1, button2, button3] = createThreeButtons(element);
-            $(BUTTON_SELECTOR, element).append(button1);
-            $(BUTTON_SELECTOR, element).append(button2);
-            $(BUTTON_SELECTOR, element).append(button3);
+            if (scope.dataset && (scope.dataset.eagleToolbarMounted === "1" || scope.querySelector(".button_to_eagle"))) {
+                return;
+            }
+            const header = findHeaderInScope(scope);
+            if (header) {
+                let [button1, button2, button3] = createThreeButtons(scope);
+                header.appendChild(button1);
+                header.appendChild(button2);
+                header.appendChild(button3);
+                if (scope.dataset) scope.dataset.eagleToolbarMounted = "1";
+            }
         }else{
             waitForKeyElements(PAGE_SELECTOR,(elem)=>{
-                elem.find(DL_ILLUST_BUTTON).append(addDownloadButton());
+                if (elem.find(".dl_to_eagle").length === 0) {
+                    elem.find(DL_ILLUST_BUTTON).append(addDownloadButton());
+                }
             }, true);
         }
     }
@@ -376,7 +978,10 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                 $(BOOKMARK_SELECT).each((index, elem)=>{
                     let e = $(SELECT_CHECK, elem)[0];
                     if(e && e.checked){
-                        addToDownloadList("https://www.pixiv.net" + $(SELECT_URL, elem).attr("to"), DLMultiple);
+                        const toAttr = $(SELECT_URL, elem).attr("to") || $( elem ).find("a[href*='/artworks/']").attr("href");
+                        if (toAttr) {
+                            addToDownloadList("https://www.pixiv.net" + toAttr.replace(/^https?:\/\/www\.pixiv\.net/, ""), DLMultiple);
+                        }
                         if(--count === 0){
                             downloadList();
                         }
@@ -401,30 +1006,27 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     // 关注用户新作品页
     function newIllustPage(){
+        let element = document.querySelector("section") || document.body;
         if(useCheckbox){
-            let element = $("section");
-            let [button1, button2, button3] = createThreeButtons(element);
-            $(NEW_ILLUST_BUTTON).append(button1);
-            $(NEW_ILLUST_BUTTON).append(button2);
-            $(NEW_ILLUST_BUTTON).append(button3);
-        }
-        $(PAGE_SELECTOR).each((index, elem)=>{
-            if(useCheckbox){
-                elem.parentElement.append(createCheckbox());
-            }else{
-                elem.append(addDownloadButton());
+            const targetHeader = document.querySelector(NEW_ILLUST_BUTTON) || findHeaderInScope(element);
+            if (targetHeader && !element.querySelector(".button_to_eagle")) {
+                let [button1, button2, button3] = createThreeButtons(element);
+                targetHeader.appendChild(button1);
+                targetHeader.appendChild(button2);
+                targetHeader.appendChild(button3);
+                let dl_page_between = createMultiPageButton();
+                targetHeader.appendChild(dl_page_between);
+                if (element.dataset) element.dataset.eagleToolbarMounted = "1";
             }
-        })
-        let dl_page_between = createMultiPageButton();
-        $(NEW_ILLUST_BUTTON).append(dl_page_between);
+        }
+        scanPageElements();
     }
 
     // 用户作品页
     function userPage(){
-        // console.log("no error")
-        // userId = document.URL.split("/")[4];
-        let page = document.URL.split("/")[5]?.split("?")[0];
-        let pageCount = document.URL.split("=")[1];
+        const cleanPath = location.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, "").replace(/\/+$/, "");
+        let page = cleanPath.split("/").slice(3).join("/").split("?")[0];
+        let pageCount = new URLSearchParams(location.search).get("p") || undefined;
         let button;
         if (page === "request" || page === "artworks"){
             // button = createCommonButton("全作品をダウンロード");
@@ -442,57 +1044,77 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             // waitForKeyElements(".to_eagle", (e)=>{e.parent().css("display", "none")}, true);
         }
         else{
-            // 个人主页，不创建按键
+            // 个人主页，通用スキャン側に委譲
+            scanPageElements();
             return;
         }
-        let section = $("section")[0];
-        button.addEventListener("click", ()=>{
-            if (build_ver == ""){
-                checkEagleStatus();
-            }
-            if (!confirm("该操作将下载当前筛选结果中的全部内容，下载过程中会自动翻页，确认继续？")) return;
-            if (page === undefined){
-                // $(".to_eagle", section).data ('alreadyFound', true);
-                $(SHOW_ALL)[0].click();
-                // waitingForRun = ()=>{button.click()};
-                // return;
-            }
-            else if(pageCount && pageCount != "1"){
-                // $(".to_eagle").data ('alreadyFound', true);
-                $(FIRST_PAGE)[0].click();
-            }
-            // waitForKeyElements(".to_eagle", addAllArtToList, true, undefined, true);
-            waitForPageLoaded(undefined, addAllArtToList);
-            button.style.color = "rgb(0 150 250 / 70%)";
-        });
-        $(BUTTON_SELECTOR, section).append(button);
+        let section = document.querySelector("section") || document.querySelector("div.sc-e967f3f1-0")?.parentElement || document.body;
+        if (button) {
+            button.addEventListener("click", ()=>{
+                if (build_ver == ""){
+                    checkEagleStatus();
+                }
+                if (!confirm("该操作将下载当前筛选结果中的全部内容，下载过程中会自动翻页，确认继续？")) return;
+                if (page === undefined){
+                    $(SHOW_ALL)[0]?.click();
+                }
+                else if(pageCount && pageCount != "1"){
+                    $(FIRST_PAGE)[0]?.click();
+                }
+                waitForPageLoaded(undefined, addAllArtToList);
+                button.style.color = "rgb(0 150 250 / 70%)";
+            });
+            $(BUTTON_SELECTOR, section).append(button);
+        }
         let dl_page_between = createMultiPageButton();
         // ===Add here===
-        newPageCommon();
+        newPageCommon(section);
+        scanPageElements();
         // ==============
         $(BUTTON_SELECTOR, section).append(dl_page_between);
     }
 
-    // 排行榜
+    // 排行榜（旧 nav.column-menu レイアウトと現行 <ol> レイアウトの両対応）
     function rankingPage(){
-        if(document.URL.search("content=ugoira") !== -1){
+        if(!useCheckbox || document.URL.search("content=ugoira") !== -1){
             return;
         }
+        const legacyNav = $(RANK_PAGE_BUTTON)[0];
+        const modernList = document.querySelector("ol");
+        if (legacyNav) {
+            if (legacyNav.querySelector(".eagle-ranking-menu")) return;
+        } else if (modernList && modernList.querySelector("li a[href*='/artworks/']")) {
+            if (document.querySelector(".eagle-ranking-menu")) return;
+        } else {
+            return;
+        }
+
         let pos = document.createElement("ul");
-        pos.className = "menu-items";
+        pos.className = "menu-items eagle-ranking-menu";
+        if (!legacyNav) {
+            pos.style.cssText = "display: flex; list-style: none; padding: 8px 0; margin: 8px 0; gap: 8px; align-items: center;";
+        }
         let button1 = document.createElement("li");
-        button1.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">全選択</a>';
+        button1.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;font-weight: bold;">全選択</a>';
         let button2 = document.createElement("li");
-        button2.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">キャンセル</a>';
+        button2.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;font-weight: bold;">キャンセル</a>';
         let button3 = document.createElement("li");
-        button3.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;">ダウンロード</a>';
+        button3.innerHTML = '<a style="cursor: pointer;color: #258fb8;padding: 10px;background: none;border: none;font-weight: bold;">ダウンロード</a>';
+
+        const getRankingCheckboxes = () => {
+            if (modernList && !legacyNav) {
+                return $(".to_eagle", modernList);
+            }
+            return $(".to_eagle");
+        };
+
         button1.addEventListener("click", ()=>{
-            $(".to_eagle").each((i,e)=>{
+            getRankingCheckboxes().each((i,e)=>{
                 e.checked = true;
             });
         });
         button2.addEventListener("click", ()=>{
-            $(".to_eagle").each((i,e)=>{
+            getRankingCheckboxes().each((i,e)=>{
                 e.checked = false;
             });
         });
@@ -500,10 +1122,15 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             if (build_ver === ""){
                 checkEagleStatus();
             }
-            let count = $(".to_eagle").length;
-            $(".to_eagle").each(async (i,e)=>{
+            const boxes = getRankingCheckboxes();
+            let count = boxes.length;
+            if (count === 0) return;
+            boxes.each((i,e)=>{
                 if(e.checked){
-                    addToDownloadList(e.parentElement.nextElementSibling.firstElementChild.href, DLMultiple);
+                    const artUrl = resolveArtworkUrlFromControl(e);
+                    if (artUrl) {
+                        addToDownloadList(artUrl, DLMultiple);
+                    }
                     if(--count === 0){
                         downloadList();
                     }
@@ -513,58 +1140,94 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                     downloadList();
                 }
             });
-            $("button",button3).css("color", "black");
+            $("a", button3).css("color", "rgb(0 150 250 / 70%)");
         });
         pos.appendChild(button1);
         pos.appendChild(button2);
         pos.appendChild(button3);
-        $(RANK_PAGE_BUTTON)[0].append(pos);
+        if (legacyNav) {
+            legacyNav.append(pos);
+        } else if (modernList && modernList.parentElement) {
+            modernList.parentElement.insertBefore(pos, modernList);
+        }
     }
 
     // 画像詳細ページ
     function setMode(){
+        const currentArtworkId = extractIllustId(location.pathname);
+        if (!currentArtworkId) return;
+
+        // 描画中の作品IDがURLと一致しているか確認（SPA遷移直後の古いDOM誤判定を防止）
+        const renderedMarker = document.querySelector("main figcaption [data-ga4-label='work_content'][data-ga4-entity-id]");
+        if (renderedMarker) {
+            const entityId = renderedMarker.getAttribute("data-ga4-entity-id") || "";
+            const m = entityId.match(/^illust\/(\d+)$/);
+            if (m && m[1] !== currentArtworkId) {
+                return;
+            }
+        }
+
+        const toolbar = getArtworkToolbar();
+        if (!toolbar) return;
+
+        // 同一作品に対して既にボタンを配置済みならスキップ、別作品へのSPA遷移なら古いボタンをクリア
+        if (toolbar.dataset.eagleArtworkId === currentArtworkId && toolbar.querySelector(".eagle-artwork-btn-wrap")) {
+            return;
+        }
+        toolbar.querySelectorAll(".eagle-artwork-btn-wrap").forEach((el) => el.remove());
+        toolbar.dataset.eagleArtworkId = currentArtworkId;
 
         // 単一の画像
         function imagePage(){
             run_mode = "image";
-            function getImageData(){
-                let image = document.getElementsByClassName("sc-dba767bd-3")[0];// 单图
-                if(!image){
-                    alert("下载失败！");
-                    return;
-                }
+            async function getImageData(){
+                let image = getArtworkImageLinks()[0]; // 単一画像リンク
+                let imageUrl = image ? image.href : "";
                 let [name, annotation, tags, author, id, modificationTime] = getCommonInfo();
+                if (!imageUrl || !id) {
+                    try {
+                        const illustData = await fetchPixivIllustAjax(currentArtworkId);
+                        if (!imageUrl) imageUrl = illustData.urls && illustData.urls.original;
+                        if (!name || name === document.title) name = illustData.title || illustData.illustTitle || name;
+                        if (!annotation) annotation = htmlToPlainText(illustData.description || illustData.illustComment || "");
+                        if (!id) id = illustData.userId;
+                        if (!author) author = authorTrim(illustData.userName || illustData.userAccount || "");
+                        if (tags.length === 0) tags = extractTagsFromIllustData(illustData, author);
+                        if (setModificationTime && !modificationTime && illustData.createDate) {
+                            modificationTime = Date.parse(illustData.createDate);
+                        }
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }
+                if(!imageUrl){
+                    alert("下载失败！");
+                    return [null, null, null];
+                }
                 let data = {
-                    "url": image.href,
+                    "url": imageUrl,
                     "name": name,
                     "website": document.URL,
                     "tags": tags,
                     "annotation": annotation,
                     "modificationTime": modificationTime,
                     "headers": HEADERS
-                }
+                };
                 return [data, author, id];
-            };
+            }
 
-            let pos = $(BUTTON_POS);
-            if(pos.length === 0) return;
             let button = createNormalButton("ダウンロード");
-            pos[0].appendChild(button);
+            toolbar.appendChild(button);
             button.addEventListener("click", async function(){
                 if (build_ver === ""){
                     checkEagleStatus();
                 }
-                //下载同时自动点赞+收藏
-                if(addToFavor){
-                    try{
-                        document.getElementsByClassName("_35vRH4a")[0].click();
-                        document.getElementsByClassName("gtm-main-bookmark")[0].click();
-                    }catch(e){}
-                }
-                let [data, author, id] = getImageData();
+                triggerAutoFavor(toolbar);
+                let [data, author, id] = await getImageData();
+                if (!data) return;
                 let dlFolderId = await getFolderId(author, id);
                 if(dlFolderId === undefined){
-                    console.log("创建文件夹失败！尝试直接下载……")
+                    console.log("创建文件夹失败！尝试直接下载……");
                 }
                 else{
                     data.folderId = dlFolderId;
@@ -574,17 +1237,66 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             });
         }
 
-            function getImagesData(images){
-                if(images.length === 0){
-                    alert("下载失败！");
-                    return [null, null];
+        async function getImagesData(images){
+            let urls = [];
+            if (images && images.length > 1) {
+                images.each((index, el) => {
+                    if (el && el.href) urls.push(el.href);
+                });
+            } else {
+                // 未展開状態（「すべてを見る」押下前）や仮想スクロール時はAJAXから全ページ取得
+                try {
+                    urls = await fetchPixivIllustPagesAjax(currentArtworkId);
+                } catch (e) {
+                    if (images && images.length > 0) {
+                        images.each((index, el) => {
+                            if (el && el.href) urls.push(el.href);
+                        });
+                    }
                 }
-                let data = {"items":[]};
-                let [name, annotation, tags, author, id, modificationTime] = getCommonInfo();
-                images.each((index, url) => {
-                    if(url === undefined) return;
+            }
+            if(urls.length === 0){
+                alert("下载失败！");
+                return [null, null, null, null];
+            }
+            let data = {"items":[]};
+            let [name, annotation, tags, author, id, modificationTime] = getCommonInfo();
+            if (!id) {
+                try {
+                    const illustData = await fetchPixivIllustAjax(currentArtworkId);
+                    id = illustData.userId;
+                    author = author || authorTrim(illustData.userName || illustData.userAccount || "");
+                    if (!name || name === document.title) name = illustData.title || illustData.illustTitle || name;
+                    if (tags.length === 0) tags = extractTagsFromIllustData(illustData, author);
+                } catch (e) {}
+            }
+            urls.forEach((href, index) => {
+                data.items.push({
+                    "url": href,
+                    "name": name + `_${index}`,
+                    "website": document.URL,
+                    "annotation": annotation,
+                    "tags": tags,
+                    "modificationTime": modificationTime,
+                    "headers": HEADERS
+                });
+            });
+            return [data, author, id, name];
+        }
+
+        function getSelectData(){
+            // メイン作品のfigure内に限定し、ページ下部の関連作品チェックボックス混入を防止
+            const fig = getMainArtworkFigure();
+            let checkbox = fig ? $(".to_eagle", fig) : $("main figure .to_eagle");
+            let [name, annotation, tags, author, id, modificationTime] = getCommonInfo();
+            let data = {"items":[]};
+            checkbox.each((index, element)=>{
+                if(element.checked === true){
+                    const linkEl = element.parentElement ? element.parentElement.nextElementSibling : null;
+                    const href = linkEl && linkEl.href ? linkEl.href : resolveArtworkUrlFromControl(element);
+                    if (!href) return;
                     data.items.push({
-                        "url": url.href,
+                        "url": href,
                         "name": name + `_${index}`,
                         "website": document.URL,
                         "annotation": annotation,
@@ -592,55 +1304,27 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                         "modificationTime": modificationTime,
                         "headers": HEADERS
                     });
-                    index++;
-                });
-                return [data, author, id, name];
-            };
+                }
+            });
+            return [data, author, id, name];
+        }
 
-            function getSelectData(){
-                let checkbox = $(".to_eagle");
-                let [name, annotation, tags, author, id, modificationTime] = getCommonInfo();
-                let data = {"items":[]};
-                checkbox.each((index, element)=>{
-                    if(element.checked === true){
-                        data.items.push({
-                            "url": element.parentElement.nextElementSibling.href,
-                            "name": name + `_${index}`,
-                            "website": document.URL,
-                            "annotation": annotation,
-                            "tags": tags,
-                            "modificationTime": modificationTime,
-                            "headers": HEADERS
-                        })
-                    }
-                });
-                return [data, author, id, name];
-            };
-
-        // 多图
+        // 複数画像イラスト
         function multiImagesPage(){
             run_mode = "multi_images";
-            let pos = $(BUTTON_POS);
-            if(pos.length === 0) return;
             let button = createNormalButton("ダウンロード");
-            pos[0].appendChild(button);
-            //绑定点击按钮时下载事件
+            toolbar.appendChild(button);
             button.addEventListener("click", async () => {
                 if (build_ver === ""){
                     checkEagleStatus();
                 }
-                //下载同时自动点赞+收藏
-                if(addToFavor){
-                    try{
-                        document.getElementsByClassName("_35vRH4a")[0].click();
-                        document.getElementsByClassName("gtm-main-bookmark")[0].click();
-                    }catch(e){}
-                }
-                let [data, author, id, name] = getImagesData($(PIC_SRC));
+                triggerAutoFavor(toolbar);
+                let [data, author, id, name] = await getImagesData(getArtworkImageLinks());
+                if (!data) return;
                 let dlFolderId = await getFolderId(author, id);
                 if(data.items.length > 1 && createSubfolder){
-                    let data = await createFolder(name, id, dlFolderId, true);
-                    dlFolderId = data.id;
+                    let sub = await createFolder(name, id, dlFolderId, true);
+                    dlFolderId = sub.id;
                 }
                 if(dlFolderId === undefined){
                     console.log("创建文件夹失败！尝试直接下载……");
@@ -653,18 +1337,18 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             });
             let added = false;
             function changeButton(){
-                // console.log("changed")
                 if(added) return;
                 added = true;
-                $("span",button)[0].innerText = "すべてをダウンロード";
-                let button2 = createNormalButton("ダウンロードオプション");
-                pos[0].appendChild(button2);
+                $("span", button)[0].innerText = "すべてをダウンロード";
+                let button2 = createNormalButton("選択した画像をダウンロード");
+                toolbar.appendChild(button2);
                 button2.addEventListener("click", async () => {
                     let [data, author, id, name] = getSelectData();
+                    if (!data || data.items.length === 0) return;
                     let dlFolderId = await getFolderId(author, id);
                     if(data.items.length > 1 && createSubfolder){
-                        let data = await createFolder(name, id, dlFolderId, true);
-                        dlFolderId = data.id;
+                        let sub = await createFolder(name, id, dlFolderId, true);
+                        dlFolderId = sub.id;
                     }
                     if (dlFolderId === undefined) {
                         console.log("创建文件夹失败！尝试直接下载……");
@@ -677,51 +1361,62 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                 });
 
                 function addImagesCheckbox(){
-                    let imgs = $(PIC_SRC);
-                    imgs.each((index,element)=>{
+                    let imgs = getArtworkImageLinks();
+                    imgs.each((index, element)=>{
+                        if (element.previousElementSibling && element.previousElementSibling.querySelector && element.previousElementSibling.querySelector(".to_eagle")) {
+                            return;
+                        }
+                        if (element.parentElement) {
+                            const cs = window.getComputedStyle(element.parentElement);
+                            if (cs && cs.position === "static") {
+                                element.parentElement.style.position = "relative";
+                            }
+                        }
                         element.before(createCheckbox());
                     });
                 }
-                waitForKeyElements(PIC_END, addImagesCheckbox, true);
+                addImagesCheckbox();
+                waitForKeyElements("main figure a[href*='/img-original/']:not([data-page])", () => {
+                    if (extractIllustId(location.pathname) === currentArtworkId) {
+                        addImagesCheckbox();
+                    }
+                }, false);
             }
-            let clickpos = $(PIC_SRC);
+
+            let clickpos = getArtworkImageLinks();
             if(clickpos.length !== 0){
-                clickpos[0].addEventListener("click",changeButton)
+                clickpos[0].addEventListener("click", changeButton);
             }
-            clickpos = $(SHOW_ALL_BUTTON);
-            if(clickpos.length !== 0){
-                clickpos[0].addEventListener("click",changeButton)
+            const showAllBtn = getShowAllButton();
+            if(showAllBtn){
+                showAllBtn.addEventListener("click", changeButton);
             }
-            clickpos = $(".gtm-main-bookmark");
-            if(clickpos.length !== 0){
-                clickpos[0].addEventListener("click",changeButton)
+            const bmkBtn = toolbar.querySelector(".gtm-main-bookmark");
+            if(bmkBtn){
+                bmkBtn.addEventListener("click", changeButton);
+            }
+            // 既に展開済みの場合は即時チェックボックスモードを有効化
+            if (clickpos.length > 1) {
+                changeButton();
             }
         }
-        
+
         // 漫画
         function mangaPage(){
             run_mode = "manga";
-            let pos = $(BUTTON_POS);
-            if(pos.length === 0) return;
             let button = createNormalButton("ダウンロード");
-            pos[0].appendChild(button);
-            //绑定点击按钮时下载事件
+            toolbar.appendChild(button);
             button.addEventListener("click", async () => {
                 if (build_ver === ""){
                     checkEagleStatus();
                 }
-                //下载同时自动点赞+收藏
-                if(addToFavor){
-                    try{
-                        document.getElementsByClassName("_35vRH4a")[0].click();
-                        document.getElementsByClassName("gtm-main-bookmark")[0].click();
-                    }catch(e){}
-                }
-                let [data, author, id, name] = getImagesData($(PIC_SRC));
+                triggerAutoFavor(toolbar);
+                let [data, author, id, name] = await getImagesData(getArtworkImageLinks());
+                if (!data) return;
                 let dlFolderId = await getFolderId(author, id);
                 if(data.items.length > 1 && createSubfolder){
-                    let data = await createFolder(name, id, dlFolderId, true);
-                    dlFolderId = data.id;
+                    let sub = await createFolder(name, id, dlFolderId, true);
+                    dlFolderId = sub.id;
                 }
                 if(dlFolderId === undefined){
                     console.log("创建文件夹失败！尝试直接下载……");
@@ -738,21 +1433,24 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                 added = true;
                 function createMangaButton(name){
                     let button = document.createElement("button");
-                    button.className = "sc-1qrul0z-0 bWWzsr";
-                    button.innerHTML = `<svg viewBox="0 0 48 48" width="32" height="32"><path fill-rule="evenodd" clip-rule="evenodd" d="M31.4142 26.5858C32.1953 27.3668 32.1953 28.6332 31.4142 29.4142L25.4142 35.4142C24.6332 36.1953 23.3668 36.1953 22.5858 35.4142C21.8047 34.6332 21.8047 33.3668 22.5858 32.5858L28.5858 26.5858C29.3668 25.8047 30.6332 25.8047 31.4142 26.5858Z"></path><path fill-rule="evenodd" clip-rule="evenodd" d="M16.5858 26.5858C17.3668 25.8047 18.6332 25.8047 19.4142 26.5858L25.4142 32.5858C26.1953 33.3668 26.1953 34.6332 25.4142 35.4142C24.6332 36.1953 23.3668 36.1953 22.5858 35.4142L16.5858 29.4142C15.8047 28.6332 15.8047 27.3668 16.5858 26.5858Z"></path><path d="M22 14C22 12.8954 22.8954 12 24 12V12C25.1046 12 26 12.8954 26 14L26 34C26 35.1046 25.1046 36 24 36V36C22.8954 36 22 35.1046 22 34L22 14Z"></path></svg>`;
+                    button.className = "sc-1qrul0z-0 bWWzsr eagle-manga-dl-btn";
+                    button.type = "button";
+                    button.style.cssText = "display: inline-flex; align-items: center; gap: 4px; background: none; border: none; color: inherit; cursor: pointer; font-weight: bold; padding: 4px 8px; white-space: nowrap; flex-shrink: 0;";
+                    button.innerHTML = `<svg viewBox="0 0 48 48" width="28" height="28" style="fill: currentColor; flex-shrink: 0;"><path fill-rule="evenodd" clip-rule="evenodd" d="M31.4142 26.5858C32.1953 27.3668 32.1953 28.6332 31.4142 29.4142L25.4142 35.4142C24.6332 36.1953 23.3668 36.1953 22.5858 35.4142C21.8047 34.6332 21.8047 33.3668 22.5858 32.5858L28.5858 26.5858C29.3668 25.8047 30.6332 25.8047 31.4142 26.5858Z"></path><path fill-rule="evenodd" clip-rule="evenodd" d="M16.5858 26.5858C17.3668 25.8047 18.6332 25.8047 19.4142 26.5858L25.4142 32.5858C26.1953 33.3668 26.1953 34.6332 25.4142 35.4142C24.6332 36.1953 23.3668 36.1953 22.5858 35.4142L16.5858 29.4142C15.8047 28.6332 15.8047 27.3668 16.5858 26.5858Z"></path><path d="M22 14C22 12.8954 22.8954 12 24 12V12C25.1046 12 26 12.8954 26 14L26 34C26 35.1046 25.1046 36 24 36V36C22.8954 36 22 35.1046 22 34L22 14Z"></path></svg>`;
                     let span = document.createElement("span");
+                    span.style.whiteSpace = "nowrap";
                     span.innerText = name;
                     button.appendChild(span);
                     return button;
                 }
                 let button1 = createMangaButton("すべてをダウンロード");
-                let button2 = createMangaButton("ダウンロードオプション");
                 button1.addEventListener("click", async () => {
-                    let [data, author, id, name] = getImagesData($(MANGA_SRC));
+                    let [data, author, id, name] = await getImagesData($(MANGA_SRC));
+                    if (!data) return;
                     let dlFolderId = await getFolderId(author, id);
                     if(data.items.length > 1 && createSubfolder){
-                        let data = await createFolder(name, id, dlFolderId, true);
-                        dlFolderId = data.id;
+                        let sub = await createFolder(name, id, dlFolderId, true);
+                        dlFolderId = sub.id;
                     }
                     if (dlFolderId === undefined) {
                         console.log("创建文件夹失败！尝试直接下载……");
@@ -761,84 +1459,83 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                         data.folderId = dlFolderId;
                     }
                     downloadAll(data);
-                    // changeStyle(button1);
+                    button1.style.color = "#0096fa";
                 });
-                button2.addEventListener("click", async () => {
-                    let [data, author, id, name] = getSelectData();
-                    let dlFolderId = await getFolderId(author, id);
-                    if(data.items.length > 1 && createSubfolder){
-                        let data = await createFolder(name, id, dlFolderId, true);
-                        dlFolderId = data.id;
-                    }
-                    if (dlFolderId === undefined) {
-                        console.log("创建文件夹失败！尝试直接下载……");
-                    }
-                    else {
-                        data.folderId = dlFolderId;
-                    }
-                    downloadAll(data);
-                    // changeStyle(button2);
-                });
-    
+
                 function addButtons(){
-                    // let imgs = $(MANGA_SRC);
-                    // imgs.each((index,element)=>{
-                    //     element.before(createCheckbox());
-                    // });
-                    let pos = $(MANGA_POS);
-                    pos[0].appendChild(button1);
-                    // pos[0].appendChild(button2);
+                    const closeIcon = document.querySelector(".gtm-manga-viewer-close-icon");
+                    const viewerPos = (closeIcon && closeIcon.parentElement) || document.querySelector(".sc-39f884ba-7, .sc-d1ff7b8c-2");
+                    if (viewerPos && !viewerPos.querySelector(".eagle-manga-dl-btn")) {
+                        viewerPos.appendChild(button1);
+                    }
                 }
                 waitForKeyElements(MANGA_POS, addButtons, true);
             }
-            let clickpos = $(PIC_SRC);
+            let clickpos = getArtworkImageLinks();
             if(clickpos.length !== 0){
-                clickpos[0].addEventListener("click",createButtons)
+                clickpos[0].addEventListener("click", createButtons);
             }
-            clickpos = $(SHOW_ALL_BUTTON);
-            if(clickpos.length !== 0){
-                clickpos[0].addEventListener("click",createButtons)
+            const showAllBtn = getShowAllButton();
+            if(showAllBtn){
+                showAllBtn.addEventListener("click", createButtons);
             }
         }
 
-        // 动图
+        // うごイラ
         function ugoiraPage(){
             run_mode = "ugoira";
-            console.log("暂无法处理动图！")
+            console.log("暂无法处理动图！");
         }
 
-        function changeStyle(button){
-            button.className = "_1vHxmVH _35vRH4a";
+        function changeStyle(buttonWrapper){
+            buttonWrapper.classList.add("_1vHxmVH");
+            const btn = buttonWrapper.querySelector("button") || buttonWrapper;
+            btn.classList.add("eagle-downloaded");
+            btn.style.color = "#0096fa";
+            btn.style.borderColor = "#0096fa";
         }
 
         function createNormalButton(text){
+            ensureArtworkButtonStyles();
             let button = document.createElement('div');
-            button.setAttribute('class', 'sc-181ts2x-01');
-            button.setAttribute('style', 'margin-right: 23px;');
-            button.innerHTML = `<button type="button" id="download" class="_35vRH4a"><span class="_3uX7m3X">${text}</span></button>`;
+            button.setAttribute('class', 'sc-181ts2x-01 eagle-artwork-btn-wrap');
+            button.setAttribute('style', 'margin-right: 16px; display: inline-flex; align-items: center; flex: 0 0 auto; flex-shrink: 0;');
+            const dark = isDarkMode();
+            const darkCls = dark ? " eagle-dark" : "";
+            const inlineFallback = dark
+                ? "display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 16px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.22); background-color: rgba(255,255,255,0.10); color: #f5f5f5; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; word-break: keep-all; flex: 0 0 auto; flex-shrink: 0; cursor: pointer;"
+                : "display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 16px; border-radius: 9999px; border: 1px solid rgba(0,0,0,0.14); background-color: rgba(0,0,0,0.05); color: #1f1f1f; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; word-break: keep-all; flex: 0 0 auto; flex-shrink: 0; cursor: pointer;";
+            button.innerHTML = `<button type="button" class="eagle-artwork-dl-btn${darkCls}" style="${inlineFallback}"><span class="_3uX7m3X" style="white-space: nowrap; display: inline-block; line-height: 1;">${text}</span></button>`;
             return button;
         }
 
-        if($(UGO_SRC).length !== 0){
+        if(isUgoiraArtwork()){
             return ugoiraPage();
         }
-        if($(SHOW_ALL_BUTTON).length !== 0){
-            if($(READ_MANGA).text() === "查看全部"){
+        const showAllBtn = getShowAllButton();
+        if(showAllBtn){
+            if(!isMangaExpandButton(showAllBtn)){
                 return multiImagesPage();
             }
             else{
                 return mangaPage();
             }
         }
+        // 既に複数画像が展開されている場合
+        if (getArtworkImageLinks().length > 1) {
+            return multiImagesPage();
+        }
         return imagePage();
-    };
+    }
 
     // 等待页面加载完成
     function waitForPageLoaded(lastFirst, callback){
         return new Promise((resolve, reject) => {
             let timeControl = setInterval(()=>{
                 if (lastFirst === undefined){
-                    reject(lastFirst)
+                    clearInterval(timeControl);
+                    reject(lastFirst);
+                    return;
                 }
                 let tmp = $(".to_eagle");
                 if (tmp.length > 0 && tmp[0] != lastFirst){
@@ -859,7 +1556,8 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         let count = elements.length;
         console.log("从", document.URL,"获取到", count, "个作品链接");
         elements.each((i,e)=>{
-            addToDownloadList(e.parentElement.nextElementSibling.href, DLMultiple);
+            const artUrl = resolveArtworkUrlFromControl(e);
+            if (artUrl) addToDownloadList(artUrl, DLMultiple);
             if(--count === 0){
                 downloadList().then(()=>{
                     console.log(document.URL, "解析完成");
@@ -870,29 +1568,26 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     async function addAllArtBetweenPages(start_page, end_page){
         console.log(`准备下载第${start_page}页到第${end_page}页内容`);
-        let page = document.URL.split("=")[1];
-        if (page === undefined){
-            page = "1";
-        }
+        let page = new URLSearchParams(location.search).get("p") || "1";
         let elements = $(".to_eagle");
         if (page != start_page){
             if (page != "1"){
-                $(FIRST_PAGE)[0].click();
+                $(FIRST_PAGE)[0]?.click();
                 elements = await waitForPageLoaded(elements[0]);
             }
             if (start_page != "1"){
                 console.log(`将从第1页开始翻页至第${start_page}页`);
                 while (page != start_page){
-                    $(NEXT_PAGE)[0].click();
+                    $(NEXT_PAGE)[0]?.click();
                     elements = await waitForPageLoaded(elements[0]);
-                    page = document.URL.split("=")[1];
+                    page = new URLSearchParams(location.search).get("p") || "1";
                 }
             }
         }
         for (let i = start_page; i < end_page; i++){
             console.log(`开始解析第${i}页`);
             addThisPageToList();
-            $(NEXT_PAGE)[0].click();
+            $(NEXT_PAGE)[0]?.click();
             elements = await waitForPageLoaded(elements[0]);
         }
         addThisPageToList();
@@ -901,11 +1596,9 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
     function addAllArtToList(elements){
         let count = elements.length;
         console.log("从", document.URL,"获取到", count, "个作品链接");
-        // if (count < 48){
-        //     console.log("当前页面疑似未能加载完成，请之后手动下载……");
-        // }
         elements.each((i,e)=>{
-            addToDownloadList(e.parentElement.nextElementSibling.href, true);
+            const artUrl = resolveArtworkUrlFromControl(e);
+            if (artUrl) addToDownloadList(artUrl, true);
             if(--count === 0){
                 downloadList().then(() => {
                     let nextpage = $(NEXT_PAGE)[0];
@@ -924,19 +1617,20 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
     // 获取文件夹id
     async function getFolderId(author, pid){
         // 搜索同名或注释中包含有pid信息的文件夹
-        function searchFolder(folders, author, pid){
-            for(let folder of folders){
+        function searchFolder(folderList, author, pid){
+            if (!Array.isArray(folderList)) return undefined;
+            for(let folder of folderList){
                 let description = folder.description;
                 description = description ? description.match(/(?<=pid ?[:=] ?)\d+/) : "";
-                if((description && description[0] === pid) || folder.name === author){
+                if((description && description[0] === String(pid)) || folder.name === author){
                     if(description){
-                        if(description[0] !== pid){
+                        if(description[0] !== String(pid)){
                             continue;
                         }
                     }
                     else{
                         let d = "";
-                        for(let s of folder.description.split("\n")){
+                        for(let s of (folder.description || "").split("\n")){
                             if(!/^ *pid ?[:=] ?/.test(s)){
                                 d += "\n" + s;
                             }
@@ -944,15 +1638,19 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                         updateFolder({
                             "folderId": folder.id,
                             "newDescription":`pid = ${pid}${d}`
-                        })
+                        });
+                        folder.description = `pid = ${pid}${d}`;
                     }
                     return folder;
                 }
             }
-            for(let folder of folders){
-                let target = searchFolder(folder.children, author, pid);
-                if(target) return target;
+            for(let folder of folderList){
+                if (Array.isArray(folder.children) && folder.children.length > 0) {
+                    let target = searchFolder(folder.children, author, pid);
+                    if(target) return target;
+                }
             }
+            return undefined;
         }
 
         if(!pid){
@@ -970,20 +1668,19 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                         if(searchDirId === ""){
                             searchDirId = folder.id;
                         }
-                        // console.log(searchDirId);
                         dlFolder = searchFolder(folder.children, author, pid);
                     }
                     else{
                         let description = folder.description?.match(/(?<=pid ?[:=] ?)\d+/);
-                        if((description && description[0] === pid) || folder.name === author){
+                        if((description && description[0] === String(pid)) || folder.name === author){
                             if(description){
-                                if(description[0] !== pid){
+                                if(description[0] !== String(pid)){
                                     continue;
                                 }
                             }
                             else{
                                 let d = "";
-                                for(let s of description.split("\n")){
+                                for(let s of (folder.description || "").split("\n")){
                                     if(!/^ *pid ?[:=] ?/.test(s)){
                                         d += "\n" + s;
                                     }
@@ -991,7 +1688,8 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                                 updateFolder({
                                     "folderId": folder.id,
                                     "newDescription":`pid = ${pid}${d}`
-                                })
+                                });
+                                folder.description = `pid = ${pid}${d}`;
                             }
                             dlFolder = folder;
                             break;
@@ -1009,19 +1707,19 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             if(run_mode == "else"){
                 if(folders_need_create){
                     for(let f of folders_need_create){
-                        if(f.pid === pid){
+                        if(String(f.pid) === String(pid)){
                             return undefined;
                         }
                     }
                 }
-                folders_need_create.push({author,pid});
+                folders_need_create.push({author, pid});
                 return undefined;
             }
             else{
                 dlFolder = await createFolder(author, pid);
             }
         }
-        return dlFolder.id;
+        return dlFolder?.id;
     }
 
     // 创建文件夹
@@ -1052,9 +1750,9 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
                         folders.push({
                             id: result.data.id,
                             name: folderName,
-                            description: `pid = ${pid}`
+                            description: `pid = ${pid}`,
+                            children: []
                         });
-                        // console.log(folders);
                         return resolve(result.data);
                     }
                     else{
@@ -1077,7 +1775,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             method: "POST",
             data: JSON.stringify(data),
             onload: function(response) {
-                if(response.statusText !== "OK"){
+                if(response.statusText !== "OK" && response.status !== 200){
                     console.log(`请检查eagle是否打开！`);
                     console.log(response);
                     console.log(data);
@@ -1089,52 +1787,89 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     // 格式化作者名，删除多余后缀，为避免误伤，同时匹配到多次不作处理
     function authorTrim(author){
+        if (!author) return "";
+        author = author.replace(/\s*(?:リクエスト募集中|リクエストお休み中)$/, "");
         let test = author.match(patt);
         if(test && test.length === 1){
             let tmp = author.replace(test[0],"");
             author = tmp === "" ? author : tmp;
         }
-        // 删掉“接稿中”三个字
-        author = author.replace(/接稿中$/, "");
-        return author
+        // 删掉末尾的“接稿中” / “リクエスト募集中” / “リクエストお休み中”
+        author = author.replace(/\s*(?:リクエスト募集中|リクエストお休み中|接稿中)$/, "");
+        return author.trim();
     }
 
     function getCommonInfo(){
-        //获取标题
-        let name = document.getElementsByClassName("sc-d4cbc2e2-3")[0]; // タイトルとか
-        if(name === undefined){
-            name = document.title;
-        }else{
-            name = name.textContent;
-        }
-        // 获取描述(Eagle2.0版本以下因bug无法生效)
-        let annotationElement = document.querySelector(".sc-fae7cc48-0 [id^='expandable-paragraph-']"); // Description
-        let annotation = annotationElement;
-        /* //获取描述(Eagle2.0版本以下因bug无法生效)
-        let annotation = document.getElementById("expandable-paragraph-0"); */
-        if(annotation){annotation = annotation.textContent;}
-        else{annotation = "";}
-        //把pixiv标签和标签翻译添加进eagle标签
+        // タイトルを取得（構造セレクタ優先＋旧クラスフォールバック）
+        let titleEl = document.querySelector("main figcaption h1") || document.getElementsByClassName("sc-5b89aae2-3")[0] || document.getElementsByClassName("sc-d4cbc2e2-3")[0];
+        let name = titleEl ? titleEl.textContent : document.title;
+
+        // キャプション（説明文）を取得（main figcaption 内に限定し作者プロフィール誤取得を防止）
+        let annotationElement = document.querySelector("main figcaption [id^='expandable-paragraph-']") || document.querySelector(".sc-fae7cc48-0 [id^='expandable-paragraph-']");
+        let annotation = annotationElement ? elementToPlainText(annotationElement) : "";
+
+        // タグと翻訳タグを取得
         let tags = [];
         if(saveTags){
-            $(TAG_SELECTOR).each((index,elem)=>{
-                $("a", elem).each((i,tag)=>{
+            let tagItems = document.querySelectorAll("main figcaption footer ul > li");
+            if (tagItems.length === 0) {
+                tagItems = document.querySelectorAll(TAG_SELECTOR);
+            }
+            $(tagItems).each((index, elem)=>{
+                $("a", elem).each((i, tag)=>{
                     if((i == 0 && tagTranslation != 1) || (i == 1 && tagTranslation != 0)){
                         if(tag.textContent) tags.push(tag.textContent);
                     }
-                })
-            })
+                });
+            });
         }
-        let author = $(`${AUTHOR} div`).first().text();
-        let id = $(AUTHOR).attr("data-gtm-value");
-        author = authorTrim(author)
-        if(tagAuthor){
+
+        // 作者名とユーザーIDを取得（aside / main 内の h2 構造セレクタ＋旧クラスフォールバック）
+        let author = "";
+        let id = "";
+        const authorCandidates = document.querySelectorAll("aside h2 a[data-gtm-value][href*='/users/'], main h2 a[data-gtm-value][href*='/users/'], aside section a[data-gtm-value][href*='/users/']");
+        let avatarTitleFallback = "";
+        for (let i = 0; i < authorCandidates.length; i++) {
+            const link = authorCandidates[i];
+            if (!id) {
+                id = link.getAttribute("data-gtm-value") || ((link.getAttribute("href") || "").match(/\/users\/(\d+)/) || [])[1] || "";
+            }
+            const roleImg = link.querySelector("[role='img'][title]");
+            if (roleImg) {
+                if (!avatarTitleFallback) {
+                    avatarTitleFallback = roleImg.getAttribute("title") || "";
+                }
+                continue;
+            }
+            const firstDiv = link.querySelector("div");
+            const txt = (firstDiv ? firstDiv.textContent : link.textContent || "").trim();
+            if (txt) {
+                author = txt;
+                id = link.getAttribute("data-gtm-value") || id;
+                break;
+            }
+        }
+        if (!author) {
+            const legacyAuthor = $(AUTHOR).first();
+            if (legacyAuthor.length) {
+                author = legacyAuthor.find("div").first().text() || legacyAuthor.text();
+                id = id || legacyAuthor.attr("data-gtm-value") || "";
+            } else if (avatarTitleFallback) {
+                author = avatarTitleFallback;
+            }
+        }
+        author = authorTrim(author);
+        if(tagAuthor && author){
             tags.push(author);
         }
 
+        // 投稿日時を取得
         let modificationTime = null;
         if(setModificationTime){
-            modificationTime = Date.parse($('.sc-5981ly-1').attr('datetime'));
+            const dtAttr = $(POST_DATETIME).first().attr("datetime");
+            if (dtAttr) {
+                modificationTime = Date.parse(dtAttr);
+            }
         }
 
         return [name, annotation, tags, author, id, modificationTime];
@@ -1142,6 +1877,7 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 
     function createCommonButton(text){
         let button = document.createElement('button');
+        button.type = "button";
         button.style.border = "none";
         button.style.background = "none";
         button.style.marginLeft = "20px";
@@ -1149,6 +1885,8 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         button.style.fontWeight = "bold";
         button.style.color = "gray";
         button.style.cursor = "pointer";
+        button.style.whiteSpace = "nowrap";
+        button.style.flexShrink = "0";
         button.innerText = text;
         return button;
     }
@@ -1175,10 +1913,15 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             if (build_ver == ""){
                 checkEagleStatus();
             }
-            let count = $(".to_eagle", element).length;
-            $(".to_eagle", element).each((i,e)=>{
+            const boxes = $(".to_eagle", element);
+            let count = boxes.length;
+            if (count === 0) return;
+            boxes.each((i,e)=>{
                 if(e.checked){
-                    addToDownloadList(e.parentElement.nextElementSibling.href, DLMultiple);
+                    const artUrl = resolveArtworkUrlFromControl(e);
+                    if (artUrl) {
+                        addToDownloadList(artUrl, DLMultiple);
+                    }
                     if(--count === 0){
                         downloadList();
                     }
@@ -1190,51 +1933,58 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
             });
             button3.style.color = "rgb(0 150 250 / 70%)";
         });
-        return [button1, button2, button3]
+        return [button1, button2, button3];
     }
 
     // 
     function createMultiPageButton(){
-        let pageCount = document.URL.split("=")[1];
-        if (pageCount === undefined){
-            pageCount = 1;
-        }
+        let pageCount = new URLSearchParams(location.search).get("p") || 1;
         let dl_page_between = document.createElement("div");
         // dl_page_between.innerHTML = `<button class="button_to_eagle" style="border: none; background: none; margin-left: 20px; font-size: x-small; font-weight: bold; color: gray; cursor: pointer;">指定ページをダウンロード</button><input type="number" name="start_page" min="1" max="34" value="1"><a>-</a><input type="number" name="end_page" min="1" max="34" value="${pageCount}">`
-        dl_page_between.style = "display: flex;align-items: center;"
+        dl_page_between.style.cssText = "display: flex; align-items: center;";
         $("button", dl_page_between).click(()=>{
             if (build_ver === ""){
                 checkEagleStatus();
             }
-            let start_page = $("input[name=start_page]").val();
-            let end_page = $("input[name=end_page]").val();
+            let start_page = Number($("input[name=start_page]").val());
+            let end_page = Number($("input[name=end_page]").val());
             if (start_page > end_page){
                 alert("请输入正确页码区间！");
                 return;
             }
             addAllArtBetweenPages(start_page, end_page);
-        })
+        });
         return dl_page_between;
     }
 
     // 创建选择框
-    function createCheckbox(){
+    function createCheckbox(artworkUrl){
         let input_container = document.createElement("div");
         let checkbox = document.createElement("input");
         checkbox.setAttribute("class","to_eagle");
         checkbox.setAttribute("type","checkbox");
+        if (artworkUrl) {
+            checkbox.dataset.artworkUrl = artworkUrl;
+        }
         input_container.appendChild(checkbox);
         input_container.style.position = "absolute";
+        input_container.style.top = "0px";
+        input_container.style.left = "0px";
         input_container.style.zIndex = 3;
         input_container.style.display = "flex";
         input_container.style.backgroundColor = "rgba(0,0,0,.1)";
         input_container.style.padding = "9px";
-        // input_container.className = "cb_div";
+        input_container.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (e.target !== checkbox) {
+                e.preventDefault();
+            }
+        });
         return input_container;
-    };
+    }
 
     // 创建每张图片上的下载图标
-    function addDownloadButton(){
+    function addDownloadButton(artworkUrl){
         let pos = document.createElement("div");
         pos.style.zIndex = 3;
         let button = document.createElement("button");
@@ -1242,18 +1992,26 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         button.setAttribute("class","dl_to_eagle iPGEIN");
         button.setAttribute("type", "button");
         button.setAttribute("title", "下载这张图到Eagle");
+        if (artworkUrl) {
+            button.dataset.artworkUrl = artworkUrl;
+        }
         button.style.backgroundColor = "rgba(0,0,0,.1)";
         button.style.border = "none";
+        button.style.cursor = "pointer";
         button.innerHTML = '<svg viewBox="0 0 120 120" style="width: 22px;height: 22px;stroke: white;fill: none;stroke-width: 10;"><polyline style="stroke: black; stroke-width: 15;" points="60,102 60,8"></polyline><polyline style="stroke: black; stroke-width: 15;" points="10,55 60,105 110,55"></polyline><polyline points="60,100 60,10"></polyline><polyline points="12,57 60,105 108,57"></polyline></svg>';
-        button.addEventListener("click", ()=>{
+        button.addEventListener("click", (e)=>{
+            e.preventDefault();
+            e.stopPropagation();
             if (build_ver === ""){
                 checkEagleStatus();
             }
-            getImagePage(pos.parentElement.previousSibling.href).then(async (data /** item, author, authorId **/)=>{
-                console.log(data)
+            const targetUrl = resolveArtworkUrlFromControl(button) || (pos.parentElement && pos.parentElement.previousSibling && pos.parentElement.previousSibling.href);
+            if (!targetUrl) return;
+            getImagePage(targetUrl).then(async (data /** item, author, authorId **/)=>{
+                console.log(data);
                 let dlFolderId = await getFolderId(data.author, data.authorId);
                 if(dlFolderId === undefined){
-                    console.log("创建文件夹失败！尝试直接下载……")
+                    console.log("创建文件夹失败！尝试直接下载……");
                 }
                 else{
                     data.item.folderId = dlFolderId;
@@ -1265,140 +2023,88 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
         return pos;
     }
 
-    // 获取新页面并返回图片信息
+    // 作品URLから単一（1ページ目）の画像情報を取得（Next.js化による #meta-preload-data 廃止に対応）
     async function getImagePage(url){
-        return new Promise((resolve, reject)=>{
-            let item = {
-                "website": url,
-                "tags": [],
-                "headers": HEADERS
-            };
-            $.ajax({
-                type: "GET",
-                url: url,
-                dataType: "html",
-                success: async (data)=>{
-                    try{
-                        let html = $(data);
-                        let preloadData = html.filter("#meta-preload-data")[0];
-                        let illust = JSON.parse(preloadData.content)["illust"];
-                        let id = Object.keys(illust)[0];
-                        let illustData = illust[id];
-                        item.url = illustData.urls.original;
-                        item.name = illustData.title;
-                        item.annotation = illustData.description;
-                        if (saveTags){
-                            for(let tag of illustData.tags.tags){
-                                if(tag.translation){
-                                    if(tagTranslation != 1){
-                                        item.tags.push(tag.tag);
-                                    }
-                                    if(tagTranslation != 0){
-                                        for(let trans of Object.values(tag.translation)){
-                                            item.tags.push(trans);
-                                        }
-                                    }
-                                }
-                                else{
-                                    item.tags.push(tag.tag);
-                                }
-                            }
-                        }
-                        let author = illustData.userName || illustData.userAccount;
-                        let authorId = illustData.userId;
-                        author = authorTrim(author)
-                        if(tagAuthor){
-                            item.tags.push(author);
-                        }
-                        if(!authorId){
-                            console.log("获取用户id失败！")
-                            console.log(illustData);
-                        }
-                        let modificationTime = null;
-                        if(setModificationTime){
-                            modificationTime = Date.parse(illustData.createDate);
-                        }
-                        item.modificationTime = modificationTime;
-                        resolve({item, author, authorId});
-                    }
-                    catch(e){
-                        reject(e);
-                    }
-                }
-            });
-        });
+        const canonicalUrl = normalizeArtworkUrl(url);
+        const illustId = extractIllustId(canonicalUrl);
+        if (!illustId) {
+            throw new Error(`Invalid Pixiv artwork URL: ${url}`);
+        }
+        const illustData = await fetchPixivIllustAjax(illustId);
+        let author = authorTrim(illustData.userName || illustData.userAccount || "");
+        let authorId = String(illustData.userId || "");
+        if(!authorId){
+            console.log("获取用户id失败！");
+            console.log(illustData);
+        }
+        let modificationTime = null;
+        if(setModificationTime && illustData.createDate){
+            modificationTime = Date.parse(illustData.createDate);
+        }
+        let item = {
+            "website": canonicalUrl,
+            "url": illustData.urls.original,
+            "name": illustData.title || illustData.illustTitle || "",
+            "annotation": htmlToPlainText(illustData.description || illustData.illustComment || ""),
+            "tags": extractTagsFromIllustData(illustData, author),
+            "modificationTime": modificationTime,
+            "headers": HEADERS
+        };
+        return {item, author, authorId};
     }
 
-    // 获取新页面并返回所有图片信息
+    // 作品URLから全ページの画像情報を取得（ページごとに拡張子が異なる作品にも対応）
     async function getImagesPage(url){
         await sleep(waitTime);
-        return new Promise((resolve, reject)=>{
-            $.ajax({
-                type: "GET",
-                url: url,
-                dataType: "html",
-                success: async (data)=>{
-                    try{
-                        let items = [];
-                        let html = $(data);
-                        let preloadData = html.filter("#meta-preload-data")[0];
-                        let illust = JSON.parse(preloadData.content)["illust"];
-                        let id = Object.keys(illust)[0];
-                        let illustData = illust[id];
-                        let item = {
-                            "website": url,
-                            "tags": [],
-                            "headers": HEADERS
-                        };
-                        item.url = illustData.urls.original;
-                        item.name = illustData.title;
-                        item.annotation = illustData.description;
-                        for(let tag of illustData.tags.tags){
-                            item.tags.push(tag.tag);
-                            if(tag.translation){
-                                for(let trans of Object.values(tag.translation)){
-                                    item.tags.push(trans);
-                                }
-                            }
-                        }
-                        let author = illustData.userName || illustData.userAccount;
-                        let authorId = illustData.userId;
-                        author = authorTrim(author)
-                        if(tagAuthor){
-                            item.tags.push(author);
-                        }
-                        if(!authorId){
-                            console.log("获取用户id失败！")
-                            console.log(illustData);
-                        }
-                        let modificationTime = null;
-                        if(setModificationTime){
-                            modificationTime = Date.parse(illustData.createDate);
-                        }
-                        item.modificationTime = modificationTime;
-                        items.push({item, author, authorId});
-                        let url0 = item.url.replace(/0\.[a-z]+/, "");
-                        let suffix = item.url.match(/(?<=0)\.[a-z]+/);
-                        for(let i = 1; i < illustData.pageCount; i++){
-                            let item = {
-                                "website": items[0].item.website,
-                                "url": url0 + i + suffix,
-                                "name": items[0].item.name,
-                                "annotation": items[0].item.annotation,
-                                "tags": items[0].item.tags,
-                                "modificationTime": items[0].item.modificationTime,
-                                "headers": items[0].item.headers
-                            };
-                            items.push({item, author, authorId});
-                        }
-                        resolve(items);
-                    }
-                    catch(e){
-                        reject(e);
-                    }
-                }
-            });
-        });
+        const canonicalUrl = normalizeArtworkUrl(url);
+        const illustId = extractIllustId(canonicalUrl);
+        if (!illustId) {
+            throw new Error(`Invalid Pixiv artwork URL: ${url}`);
+        }
+        const illustData = await fetchPixivIllustAjax(illustId);
+        let pageUrls = [];
+        if (illustData.pageCount > 1) {
+            try {
+                pageUrls = await fetchPixivIllustPagesAjax(illustId);
+            } catch (e) {
+                console.warn("ページ一覧API取得失敗、URL推測にフォールバックします", e);
+            }
+        }
+        if (pageUrls.length === 0 && illustData.urls && illustData.urls.original) {
+            pageUrls.push(illustData.urls.original);
+            for (let i = 1; i < (illustData.pageCount || 1); i++) {
+                pageUrls.push(illustData.urls.original.replace(/_p0(\.[a-zA-Z0-9]+)$/, `_p${i}$1`));
+            }
+        }
+
+        let author = authorTrim(illustData.userName || illustData.userAccount || "");
+        let authorId = String(illustData.userId || "");
+        if(!authorId){
+            console.log("获取用户id失败！");
+            console.log(illustData);
+        }
+        let modificationTime = null;
+        if(setModificationTime && illustData.createDate){
+            modificationTime = Date.parse(illustData.createDate);
+        }
+        const commonTags = extractTagsFromIllustData(illustData, author);
+        const commonTitle = illustData.title || illustData.illustTitle || "";
+        const commonAnnotation = htmlToPlainText(illustData.description || illustData.illustComment || "");
+
+        let items = pageUrls.map((pageUrl) => ({
+            item: {
+                "website": canonicalUrl,
+                "url": pageUrl,
+                "name": commonTitle,
+                "annotation": commonAnnotation,
+                "tags": commonTags,
+                "modificationTime": modificationTime,
+                "headers": HEADERS
+            },
+            author,
+            authorId
+        }));
+        return items;
     }
 })();
 
@@ -1406,39 +2112,12 @@ const sleep = (delay) => {return new Promise((resolve) => {return setTimeout(res
 // @require                 https://gist.github.com/raw/2625891/waitForKeyElements.js
 // 因外部链接无法通过油猴检测，将源代码复制粘贴在这
 // 进行了修改，添加了参数bCallOnce，为true时仅在选择元素出现时，调用一次actionFunction，不再为每个元素分别调用，且不再传回任何参数
-/*--- waitForKeyElements():  A utility function, for Greasemonkey scripts,
-    that detects and handles AJAXed content.
-
-    Usage example:
-
-        waitForKeyElements (
-            "div.comments"
-            , commentCallbackFunction
-        );
-
-        //--- Page-specific function to do what we want when the node is found.
-        function commentCallbackFunction (jNode) {
-            jNode.text ("This comment changed by waitForKeyElements().");
-        }
-
-    IMPORTANT: This function requires your script to have loaded jQuery.
-*/
 function waitForKeyElements (
-    selectorTxt,            /* Required: The jQuery selector string that
-                                specifies the desired element(s).
-                            */
-    actionFunction,         /* Required: The code to run when elements are
-                                found. It is passed a jNode to the matched
-                                element.
-                            */
-    bWaitOnce=false,        /* Optional: If false, will continue to scan for
-                                new elements even after the first match is
-                                found.
-                            */
-    iframeSelector=undefined,/* Optional: If set, identifies the iframe to
-                                search.
-                            */
-    bCallOnce=false         // 修改添加参数，
+    selectorTxt,
+    actionFunction,
+    bWaitOnce=false,
+    iframeSelector=undefined,
+    bCallOnce=false
 ) {
     var targetNodes, btargetsFound;
 
@@ -1450,14 +2129,10 @@ function waitForKeyElements (
 
     if (targetNodes  &&  targetNodes.length > 0) {
         btargetsFound   = true;
-        /*--- Found target node(s).  Go through each and act if they
-            are new.
-        */
         if(bCallOnce){
             var alreadyFound = targetNodes.data ('alreadyFound')  ||  false;
 
             if (!alreadyFound) {
-                //--- Call the payload function.
                 var cancelFound     = actionFunction ();
                 if (cancelFound)
                     btargetsFound   = false;
@@ -1471,7 +2146,6 @@ function waitForKeyElements (
                 var alreadyFound = jThis.data ('alreadyFound')  ||  false;
 
                 if (!alreadyFound) {
-                    //--- Call the payload function.
                     var cancelFound     = actionFunction (jThis);
                     if (cancelFound)
                         btargetsFound   = false;
@@ -1485,19 +2159,15 @@ function waitForKeyElements (
         btargetsFound   = false;
     }
 
-    //--- Get the timer-control variable for this selector.
     var controlObj      = waitForKeyElements.controlObj  ||  {};
     var controlKey      = selectorTxt.replace (/[^\w]/g, "_");
     var timeControl     = controlObj [controlKey];
 
-    //--- Now set or clear the timer as appropriate.
     if (btargetsFound  &&  bWaitOnce  &&  timeControl) {
-        //--- The only condition where we need to clear the timer.
         clearInterval (timeControl);
         delete controlObj [controlKey]
     }
     else {
-        //--- Set a timer, if needed.
         if ( ! timeControl) {
             timeControl = setInterval ( function () {
                     waitForKeyElements (    selectorTxt,
@@ -1520,7 +2190,9 @@ function waitForKeyElements (
 GM_registerMenuCommand("設定", updateConfig);
 
 function updateConfig(){
-    config_div.style.background = isDarkMode() ? "black" : "white";
+    const dark = isDarkMode();
+    config_div.style.background = dark ? "#1f1f1f" : "white";
+    config_div.style.color = dark ? "#f5f5f5" : "#1f1f1f";
     if (config_div.style.display === "none"){
         config_div.style.display = "inline";
     }
@@ -1544,7 +2216,6 @@ function createConfigPage(){
             config_div.appendChild(input);
         }
         else if(type === "number"){
-            // input.style.width = 
             input.value = value;
             p.append(text);
             p.appendChild(input);
@@ -1565,13 +2236,11 @@ function createConfigPage(){
         let selection = document.createElement("select");
         selection.name = name;
         div.appendChild(selection);
-        // selectedIndex = 0;
         for (let i in values){
             let opt = document.createElement("option");
             opt.value = values[i];
             opt.innerText = display_names[i];
             if(values[i] == selected){
-                // selection.selectedIndex = i;
                 opt.setAttribute("selected", "");
             }
             selection.appendChild(opt);
@@ -1607,16 +2276,24 @@ function createConfigPage(){
         saveTags = saveTags_input.checked;
         tagAuthor = tagAuthor_input.checked;
         setModificationTime = setModificationTime_input.checked;
-        addToFavor = addToFavor_input.checked;
-        useCheckbox = useCheckbox_input.checked;
+        if (addToFavor_input && typeof addToFavor_input === "object" && "checked" in addToFavor_input) {
+            addToFavor = addToFavor_input.checked;
+        }
+        if (useCheckbox_input && typeof useCheckbox_input === "object" && "checked" in useCheckbox_input) {
+            useCheckbox = useCheckbox_input.checked;
+        }
         DLMultiple = DLMultiple_input.checked;
         createSubfolder = createSubfolder_input.checked;
         patt = new RegExp(patt_input.value);
         searchDirName = searchDirName_input.value;
         searchDirId = searchDirId_input.value;
         dirNameFormater = dirNameFormater_input.value;
-        tagTranslation = tagTranslation_input.selectedOptions[0].value;
-        waitTime = waitTime_input.value;
+        if (tagTranslation_input && typeof tagTranslation_input === "object" && tagTranslation_input.selectedOptions) {
+            tagTranslation = tagTranslation_input.selectedOptions[0].value;
+        }
+        if (waitTime_input && typeof waitTime_input === "object" && "value" in waitTime_input) {
+            waitTime = waitTime_input.value;
+        }
         GM_setValue("patt", patt.source);
         GM_setValue("saveTags", saveTags);
         GM_setValue("tagAuthor", tagAuthor);
@@ -1645,8 +2322,15 @@ function createConfigPage(){
     config_div.style.border = "1px solid #777777";
     config_div.style.borderRadius = "5px";
     config_div.style.boxShadow = "-5px 5px 10px rgb(0 0 0 / 50%)";
-    config_div.style.background = isDarkMode() ? "black" : "white";
-    document.body.appendChild(config_div);
+    config_div.style.zIndex = "2147483647";
+    const dark = isDarkMode();
+    config_div.style.background = dark ? "#1f1f1f" : "white";
+    config_div.style.color = dark ? "#f5f5f5" : "#1f1f1f";
+    if (document.body) {
+        document.body.appendChild(config_div);
+    } else {
+        window.addEventListener("DOMContentLoaded", () => document.body.appendChild(config_div));
+    }
     config_div.style.display = "none";
     return config_div;
 }
