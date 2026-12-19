@@ -2,19 +2,23 @@
 // @name                    Save Pixiv Pictures to Eagle
 // @name:zh                 下载Pixiv图片到Eagle
 // @name:zh-CN              下载Pixiv图片到Eagle
-// @description             Collect pictures in pixiv to eagle.
-// @description:zh-CN       可通过油猴插件提供的按键修改部分功能设置。在Pixiv上添加可以导入图片到Eagle的下载按钮，默认保存所有标签以及标签翻译，以创作者名创建文件夹保存，能力有限暂无法处理动图。首页、排行榜、关注用户新作品页、收藏页添加下载按钮，添加复选框。自动将用户id添加进文件夹注释，同名文件夹注释中不存在id则更新注释添加id，尽量避免添加进同名不同id文件夹中。可批量下载全部作品和收藏。
-// @description:zh          可通过油猴插件提供的按键修改部分功能设置。在Pixiv上添加可以导入图片到Eagle的下载按钮，默认保存所有标签以及标签翻译，以创作者名创建文件夹保存，能力有限暂无法处理动图。首页、排行榜、关注用户新作品页、收藏页添加下载按钮，添加复选框。自动将用户id添加进文件夹注释，同名文件夹注释中不存在id则更新注释添加id，尽量避免添加进同名不同id文件夹中。可批量下载全部作品和收藏。
+// @description             Collect pictures and Ugoira (as APNG) in pixiv to eagle.
+// @description:ja          Pixivのイラスト・マンガ・うごイラ（APNG変換）をEagleへ保存します。
+// @description:zh-CN       可通过油猴插件提供的按键修改部分功能设置。在Pixiv上添加可以导入图片到Eagle的下载按钮，默认保存所有标签以及标签翻译，以创作者名创建文件夹保存，支持将动图（Ugoira）转换为APNG保存。首页、排行榜、关注用户新作品页、收藏页添加下载按钮，添加复选框。自动将用户id添加进文件夹注释，同名文件夹注释中不存在id则更新注释添加id，尽量避免添加进同名不同id文件夹中。可批量下载全部作品和收藏。
+// @description:zh          可通过油猴插件提供的按键修改部分功能设置。在Pixiv上添加可以导入图片到Eagle的下载按钮，默认保存所有标签以及标签翻译，以创作者名创建文件夹保存，支持将动图（Ugoira）转换为APNG保存。首页、排行榜、关注用户新作品页、收藏页添加下载按钮，添加复选框。自动将用户id添加进文件夹注释，同名文件夹注释中不存在id则更新注释添加id，尽量避免添加进同名不同id文件夹中。可批量下载全部作品和收藏。
 
 // @namespace               https://github.com/sakuraimikoto33/scripts-for-Eagle
 // @downloadURL             https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @updateURL               https://github.com/sakuraimikoto33/scripts-for-Eagle/raw/main/Save%20Pixiv%20pictures%20to%20Eagle.user.js
 // @icon                    https://www.pixiv.net/favicon.ico
-// @version                 0.8.0
+// @version                 0.9.0
 // @author                  miracleXL
+// @contributor             sakuraimikoto33
 // @match                   https://www.pixiv.net/*
 // @connect                 localhost
 // @connect                 www.pixiv.net
+// @connect                 i.pximg.net
+// @connect                 pximg.net
 // @grant                   GM_xmlhttpRequest
 // @grant                   GM_registerMenuCommand
 // @grant                   GM_setValue
@@ -123,8 +127,9 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
     // 第1層：URL・テキスト整形・Pixiv公式JSON API（クラス非依存のデータ取得層）
     // =========================================================================
 
-    const illustCache = new Map(); // illustId -> Promise<object>
-    const pagesCache = new Map();  // illustId -> Promise<string[]>
+    const illustCache = new Map();     // illustId -> Promise<object>
+    const pagesCache = new Map();      // illustId -> Promise<string[]>
+    const ugoiraMetaCache = new Map(); // illustId -> Promise<{zipUrl: string, mimeType: string, frames: Array<{file: string, delay: number}>}>
 
     // ルートパスから言語プレフィックス（/en, /ja, /zh-tw 等）を除去して正規化
     function getNormalizedPathname(pathname = location.pathname) {
@@ -240,6 +245,539 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
             pagesCache.set(key, p);
         }
         return pagesCache.get(key);
+    }
+
+    // Pixiv公式AJAX APIからうごイラのフレーム情報・原寸ZIP URLを取得（作品ID単位でキャッシュ）
+    function fetchPixivUgoiraMetaAjax(illustId) {
+        const key = String(illustId);
+        if (!ugoiraMetaCache.has(key)) {
+            const lang = getPixivLangParam();
+            const p = fetchPixivJson(`https://www.pixiv.net/ajax/illust/${key}/ugoira_meta?lang=${encodeURIComponent(lang)}`)
+                .then((body) => {
+                    const zipUrl = body && (body.originalSrc || body.src);
+                    const frames = body && Array.isArray(body.frames) ? body.frames : [];
+                    if (!zipUrl || frames.length === 0) {
+                        throw new Error("Invalid ugoira_meta response");
+                    }
+                    return {
+                        zipUrl,
+                        mimeType: body.mime_type || "image/jpeg",
+                        frames
+                    };
+                })
+                .catch((err) => {
+                    ugoiraMetaCache.delete(key);
+                    throw err;
+                });
+            ugoiraMetaCache.set(key, p);
+        }
+        return ugoiraMetaCache.get(key);
+    }
+
+    // =========================================================================
+    // うごイラ ZIP 展開＆ストリーミング可逆 APNG エンコーダ（外部ライブラリ非依存・省メモリ設計）
+    // =========================================================================
+
+    const APNG_CRC32_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) {
+                c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+            }
+            table[i] = c >>> 0;
+        }
+        return table;
+    })();
+
+    function computeCrc32(bytes, start = 0, len = bytes.length - start) {
+        let crc = 0xffffffff;
+        const end = start + len;
+        for (let i = start; i < end; i++) {
+            crc = APNG_CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function createPngChunk(typeStr, dataBytes) {
+        const dataLen = dataBytes ? dataBytes.length : 0;
+        const out = new Uint8Array(12 + dataLen);
+        const dv = new DataView(out.buffer);
+        dv.setUint32(0, dataLen, false);
+        out[4] = typeStr.charCodeAt(0);
+        out[5] = typeStr.charCodeAt(1);
+        out[6] = typeStr.charCodeAt(2);
+        out[7] = typeStr.charCodeAt(3);
+        if (dataLen > 0) {
+            out.set(dataBytes, 8);
+        }
+        dv.setUint32(8 + dataLen, computeCrc32(out, 4, 4 + dataLen), false);
+        return out;
+    }
+
+    function paethPredictor(a, b, c) {
+        const p = a + b - c;
+        const pa = p >= a ? p - a : a - p;
+        const pb = p >= b ? p - b : b - p;
+        const pc = p >= c ? p - c : c - p;
+        if (pa <= pb && pa <= pc) return a;
+        if (pb <= pc) return b;
+        return c;
+    }
+
+    // PNG 5種適応スキャンラインフィルタ（0:None / 1:Sub / 2:Up / 3:Average / 4:Paeth）
+    function filterRgbaScanlines(rgbaSub, width, height) {
+        const rowBytes = width * 4;
+        const out = new Uint8Array(height * (1 + rowBytes));
+        const cand0 = new Uint8Array(rowBytes);
+        const cand1 = new Uint8Array(rowBytes);
+        const cand2 = new Uint8Array(rowBytes);
+        const cand3 = new Uint8Array(rowBytes);
+        const cand4 = new Uint8Array(rowBytes);
+        const cands = [cand0, cand1, cand2, cand3, cand4];
+
+        for (let y = 0; y < height; y++) {
+            const rowOff = y * rowBytes;
+            const prevOff = (y - 1) * rowBytes;
+            let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+
+            for (let x = 0; x < rowBytes; x++) {
+                const raw = rgbaSub[rowOff + x];
+                const left = x >= 4 ? rgbaSub[rowOff + x - 4] : 0;
+                const up = y > 0 ? rgbaSub[prevOff + x] : 0;
+                const upLeft = (y > 0 && x >= 4) ? rgbaSub[prevOff + x - 4] : 0;
+
+                cand0[x] = raw;
+                s0 += raw < 128 ? raw : 256 - raw;
+
+                const v1 = (raw - left) & 0xff;
+                cand1[x] = v1;
+                s1 += v1 < 128 ? v1 : 256 - v1;
+
+                const v2 = (raw - up) & 0xff;
+                cand2[x] = v2;
+                s2 += v2 < 128 ? v2 : 256 - v2;
+
+                const v3 = (raw - ((left + up) >> 1)) & 0xff;
+                cand3[x] = v3;
+                s3 += v3 < 128 ? v3 : 256 - v3;
+
+                const v4 = (raw - paethPredictor(left, up, upLeft)) & 0xff;
+                cand4[x] = v4;
+                s4 += v4 < 128 ? v4 : 256 - v4;
+            }
+
+            let bestType = 0;
+            let bestScore = s0;
+            if (s1 < bestScore) { bestScore = s1; bestType = 1; }
+            if (s2 < bestScore) { bestScore = s2; bestType = 2; }
+            if (s3 < bestScore) { bestScore = s3; bestType = 3; }
+            if (s4 < bestScore) { bestScore = s4; bestType = 4; }
+
+            const dstOff = y * (1 + rowBytes);
+            out[dstOff] = bestType;
+            out.set(cands[bestType], dstOff + 1);
+        }
+        return out;
+    }
+
+    // RFC 1950 ZLIB 圧縮（ネイティブ CompressionStream 優先＋非圧縮ブロックフォールバック）
+    async function compressZlibBytes(rawBytes) {
+        if (typeof CompressionStream !== "undefined") {
+            const cs = new CompressionStream("deflate");
+            const stream = new Blob([rawBytes]).stream().pipeThrough(cs);
+            const ab = await new Response(stream).arrayBuffer();
+            return new Uint8Array(ab);
+        }
+        const maxBlock = 65535;
+        const numBlocks = Math.max(1, Math.ceil(rawBytes.length / maxBlock));
+        const out = new Uint8Array(2 + numBlocks * 5 + rawBytes.length + 4);
+        out[0] = 0x78;
+        out[1] = 0x01;
+        let pos = 2;
+        let rem = rawBytes.length;
+        let srcPos = 0;
+        for (let b = 0; b < numBlocks; b++) {
+            const blockLen = Math.min(maxBlock, rem);
+            out[pos++] = b === numBlocks - 1 ? 1 : 0;
+            out[pos++] = blockLen & 0xff;
+            out[pos++] = (blockLen >>> 8) & 0xff;
+            const nlen = (~blockLen) & 0xffff;
+            out[pos++] = nlen & 0xff;
+            out[pos++] = (nlen >>> 8) & 0xff;
+            if (blockLen > 0) {
+                out.set(rawBytes.subarray(srcPos, srcPos + blockLen), pos);
+                pos += blockLen;
+                srcPos += blockLen;
+                rem -= blockLen;
+            }
+        }
+        let s1 = 1, s2 = 0;
+        for (let i = 0; i < rawBytes.length; i++) {
+            s1 = (s1 + rawBytes[i]) % 65521;
+            s2 = (s2 + s1) % 65521;
+        }
+        new DataView(out.buffer).setUint32(pos, ((s2 << 16) | s1) >>> 0, false);
+        return out;
+    }
+
+    // ZIP Deflate（Method 8）展開（ネイティブ DecompressionStream 使用）
+    async function inflateZipRawBytes(compBytes) {
+        if (typeof DecompressionStream === "undefined") {
+            throw new Error("DecompressionStream is not supported in this browser");
+        }
+        const ds = new DecompressionStream("deflate-raw");
+        const stream = new Blob([compBytes]).stream().pipeThrough(ds);
+        const ab = await new Response(stream).arrayBuffer();
+        return new Uint8Array(ab);
+    }
+
+    // GM_xmlhttpRequest で i.pximg.net のうごイラ原寸ZIPをバイナリ取得
+    function gmFetchArrayBuffer(url, timeout = 120000) {
+        return new Promise((resolve, reject) => {
+            GM_xmlhttpRequest({
+                url,
+                method: "GET",
+                responseType: "arraybuffer",
+                headers: { "Referer": "https://www.pixiv.net/" },
+                timeout,
+                onload: function (response) {
+                    if (response.status >= 200 && response.status < 300 && response.response) {
+                        const raw = response.response;
+                        if (raw instanceof ArrayBuffer) {
+                            resolve(raw);
+                        } else if (ArrayBuffer.isView(raw)) {
+                            resolve(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+                        } else if (typeof Blob !== "undefined" && raw instanceof Blob) {
+                            raw.arrayBuffer().then(resolve, reject);
+                        } else {
+                            reject(new Error(`Unexpected response type fetching ${url}`));
+                        }
+                    } else {
+                        reject(new Error(`HTTP ${response.status} fetching ${url}`));
+                    }
+                },
+                onerror: function (err) {
+                    reject(err || new Error(`Network error fetching ${url}`));
+                },
+                ontimeout: function () {
+                    reject(new Error(`Timeout fetching ${url}`));
+                }
+            });
+        });
+    }
+
+    // ZIPセントラルディレクトリ解析＆ファイル個別抽出（STORED=0 / DEFLATE=8 両対応）
+    function parseZipArchive(zipBuffer) {
+        const bytes = zipBuffer instanceof Uint8Array ? zipBuffer : new Uint8Array(zipBuffer);
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const decoder = new TextDecoder("utf-8");
+        const entries = new Map();
+
+        let eocdOffset = -1;
+        const minSearch = Math.max(0, bytes.length - 65558);
+        for (let i = bytes.length - 22; i >= minSearch; i--) {
+            if (dv.getUint32(i, true) === 0x06054b50) {
+                eocdOffset = i;
+                break;
+            }
+        }
+        if (eocdOffset === -1) {
+            throw new Error("Invalid Ugoira ZIP: EOCD record not found");
+        }
+
+        const totalEntries = dv.getUint16(eocdOffset + 10, true);
+        let cdPos = dv.getUint32(eocdOffset + 16, true);
+
+        for (let idx = 0; idx < totalEntries && cdPos + 46 <= bytes.length; idx++) {
+            if (dv.getUint32(cdPos, true) !== 0x02014b50) break;
+            const compressionMethod = dv.getUint16(cdPos + 10, true);
+            const compressedSize = dv.getUint32(cdPos + 20, true);
+            const nameLen = dv.getUint16(cdPos + 28, true);
+            const extraLen = dv.getUint16(cdPos + 30, true);
+            const commentLen = dv.getUint16(cdPos + 32, true);
+            const localHeaderOffset = dv.getUint32(cdPos + 42, true);
+
+            const rawName = decoder.decode(bytes.subarray(cdPos + 46, cdPos + 46 + nameLen));
+            const baseName = rawName.split("/").pop();
+            const entry = { compressionMethod, compressedSize, localHeaderOffset };
+            entries.set(rawName, entry);
+            if (baseName && !entries.has(baseName)) {
+                entries.set(baseName, entry);
+            }
+            cdPos += 46 + nameLen + extraLen + commentLen;
+        }
+
+        return {
+            async extractFile(fileName) {
+                const entry = entries.get(fileName) || entries.get(String(fileName).split("/").pop());
+                if (!entry) {
+                    throw new Error(`Frame file not found in Ugoira ZIP: ${fileName}`);
+                }
+                const lh = entry.localHeaderOffset;
+                if (lh + 30 > bytes.length || dv.getUint32(lh, true) !== 0x04034b50) {
+                    throw new Error(`Invalid local ZIP header for ${fileName}`);
+                }
+                const localNameLen = dv.getUint16(lh + 26, true);
+                const localExtraLen = dv.getUint16(lh + 28, true);
+                const dataStart = lh + 30 + localNameLen + localExtraLen;
+                const compSlice = bytes.subarray(dataStart, dataStart + entry.compressedSize);
+                if (entry.compressionMethod === 0) {
+                    return compSlice;
+                }
+                if (entry.compressionMethod === 8) {
+                    return await inflateZipRawBytes(compSlice);
+                }
+                throw new Error(`Unsupported ZIP compression method ${entry.compressionMethod} for ${fileName}`);
+            }
+        };
+    }
+
+    function inferFrameMimeType(fileName, defaultMime) {
+        const lower = String(fileName || "").toLowerCase();
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".gif")) return "image/gif";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        return defaultMime || "image/jpeg";
+    }
+
+    // フレーム画像バイト列を再利用Canvasへ描画し、RGBAピクセルを outBuffer へ書き込む
+    async function decodeFrameToRgbaBuffer(frameBytes, mimeType, decoderState, outBuffer) {
+        const blob = new Blob([frameBytes], { type: mimeType });
+        let source = null;
+        let objectUrl = null;
+        let srcW = 0;
+        let srcH = 0;
+
+        try {
+            if (typeof createImageBitmap === "function") {
+                try {
+                    source = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+                } catch (_) {
+                    source = await createImageBitmap(blob);
+                }
+                srcW = source.width;
+                srcH = source.height;
+            } else {
+                objectUrl = URL.createObjectURL(blob);
+                source = await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error("Failed to decode Ugoira frame image"));
+                    img.src = objectUrl;
+                });
+                srcW = source.naturalWidth || source.width;
+                srcH = source.naturalHeight || source.height;
+            }
+
+            if (!decoderState.canvas) {
+                decoderState.width = srcW;
+                decoderState.height = srcH;
+                const canvas = document.createElement("canvas");
+                canvas.width = srcW;
+                canvas.height = srcH;
+                decoderState.canvas = canvas;
+                decoderState.ctx = canvas.getContext("2d", { willReadFrequently: true }) || canvas.getContext("2d");
+            }
+
+            const { ctx, width, height } = decoderState;
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(source, 0, 0, width, height);
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const target = outBuffer || new Uint8Array(width * height * 4);
+            target.set(imgData.data);
+            return target;
+        } finally {
+            if (source && typeof source.close === "function") {
+                try { source.close(); } catch (_) {}
+            }
+            if (objectUrl) {
+                try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+            }
+        }
+    }
+
+    function encodeApngDelay(delayMs) {
+        const ms = Number(delayMs);
+        if (!Number.isFinite(ms) || ms <= 0) return [100, 1000];
+        const rounded = Math.round(ms);
+        if (rounded <= 65535) return [rounded, 1000];
+        const centi = Math.round(ms / 10);
+        if (centi <= 65535) return [centi, 100];
+        return [Math.min(65535, Math.round(ms / 1000)), 1];
+    }
+
+    function buildFcTLChunk(seqNum, width, height, xOff, yOff, delayMs, disposeOp, blendOp) {
+        const buf = new Uint8Array(26);
+        const dv = new DataView(buf.buffer);
+        const [delayNum, delayDen] = encodeApngDelay(delayMs);
+        dv.setUint32(0, seqNum >>> 0, false);
+        dv.setUint32(4, width >>> 0, false);
+        dv.setUint32(8, height >>> 0, false);
+        dv.setUint32(12, xOff >>> 0, false);
+        dv.setUint32(16, yOff >>> 0, false);
+        dv.setUint16(20, delayNum, false);
+        dv.setUint16(22, delayDen, false);
+        buf[24] = disposeOp;
+        buf[25] = blendOp;
+        return createPngChunk("fcTL", buf);
+    }
+
+    // 前フレームとの最小変更矩形＆透過ゼロマスク差分を算出（完全可逆：不透明変更はOVER、半透明変更はSOURCE）
+    function computeLosslessDeltaSubFrame(prevRgba, currRgba, width, height) {
+        const u32Prev = new Uint32Array(prevRgba.buffer, prevRgba.byteOffset, width * height);
+        const u32Curr = new Uint32Array(currRgba.buffer, currRgba.byteOffset, width * height);
+
+        let minX = width, minY = height, maxX = -1, maxY = -1;
+        let allChangedOpaque = true;
+
+        for (let y = 0; y < height; y++) {
+            const rowIdx = y * width;
+            for (let x = 0; x < width; x++) {
+                const idx = rowIdx + x;
+                if (u32Curr[idx] !== u32Prev[idx]) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                    if (currRgba[idx * 4 + 3] !== 255) {
+                        allChangedOpaque = false;
+                    }
+                }
+            }
+        }
+
+        if (maxX < minX) {
+            return { xOff: 0, yOff: 0, wSub: 1, hSub: 1, blendOp: 0, subRgba: currRgba.slice(0, 4) };
+        }
+
+        const wSub = maxX - minX + 1;
+        const hSub = maxY - minY + 1;
+        const subRgba = new Uint8Array(wSub * hSub * 4);
+
+        if (allChangedOpaque) {
+            let dst = 0;
+            for (let y = minY; y <= maxY; y++) {
+                const rowIdx = y * width;
+                for (let x = minX; x <= maxX; x++) {
+                    const idx = rowIdx + x;
+                    if (u32Curr[idx] !== u32Prev[idx]) {
+                        const p = idx * 4;
+                        subRgba[dst] = currRgba[p];
+                        subRgba[dst + 1] = currRgba[p + 1];
+                        subRgba[dst + 2] = currRgba[p + 2];
+                        subRgba[dst + 3] = 255;
+                    }
+                    dst += 4;
+                }
+            }
+            return { xOff: minX, yOff: minY, wSub, hSub, blendOp: 1, subRgba };
+        }
+
+        for (let y = 0; y < hSub; y++) {
+            const srcStart = ((minY + y) * width + minX) * 4;
+            subRgba.set(currRgba.subarray(srcStart, srcStart + wSub * 4), y * wSub * 4);
+        }
+        return { xOff: minX, yOff: minY, wSub, hSub, blendOp: 0, subRgba };
+    }
+
+    function blobToDataUrl(blob) {
+        if (typeof FileReader !== "undefined") {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ""));
+                reader.onerror = () => reject(reader.error || new Error("FileReader failed"));
+                reader.readAsDataURL(blob);
+            });
+        }
+        return blob.arrayBuffer().then((ab) => {
+            const bytes = new Uint8Array(ab);
+            const chunkSize = 0x8000;
+            const parts = [];
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+            }
+            return `data:${blob.type || "image/apng"};base64,${btoa(parts.join(""))}`;
+        });
+    }
+
+    // うごイラ作品IDからAPNG（data:image/apng;base64,...）を生成（2フレーム分のバッファのみで逐次エンコード）
+    async function buildUgoiraApngDataUrl(illustId, onProgress) {
+        if (typeof onProgress === "function") onProgress("fetch_zip", 0, 0);
+        const ugoiraMeta = await fetchPixivUgoiraMetaAjax(illustId);
+        const zipAb = await gmFetchArrayBuffer(ugoiraMeta.zipUrl);
+        const zip = parseZipArchive(zipAb);
+
+        const frames = ugoiraMeta.frames;
+        const totalFrames = frames.length;
+        const chunks = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])];
+        const decoderState = { canvas: null, ctx: null, width: 0, height: 0 };
+
+        let prevBuf = null;
+        let currBuf = null;
+        let seqNum = 0;
+
+        for (let i = 0; i < totalFrames; i++) {
+            if (typeof onProgress === "function") onProgress("encode", i + 1, totalFrames);
+            const frameInfo = frames[i];
+            const frameBytes = await zip.extractFile(frameInfo.file);
+            const frameMime = inferFrameMimeType(frameInfo.file, ugoiraMeta.mimeType);
+
+            currBuf = await decodeFrameToRgbaBuffer(frameBytes, frameMime, decoderState, currBuf);
+            const { width, height } = decoderState;
+
+            if (i === 0) {
+                prevBuf = new Uint8Array(width * height * 4);
+
+                const ihdr = new Uint8Array(13);
+                const ihdrDv = new DataView(ihdr.buffer);
+                ihdrDv.setUint32(0, width, false);
+                ihdrDv.setUint32(4, height, false);
+                ihdr[8] = 8; // bit depth: 8
+                ihdr[9] = 6; // color type: 6 (RGBA)
+                ihdr[10] = 0;
+                ihdr[11] = 0;
+                ihdr[12] = 0;
+                chunks.push(createPngChunk("IHDR", ihdr));
+
+                const actl = new Uint8Array(8);
+                const actlDv = new DataView(actl.buffer);
+                actlDv.setUint32(0, totalFrames, false);
+                actlDv.setUint32(4, 0, false); // num_plays = 0（無限ループ）
+                chunks.push(createPngChunk("acTL", actl));
+
+                chunks.push(buildFcTLChunk(seqNum++, width, height, 0, 0, frameInfo.delay, 0, 0));
+                const filtered = filterRgbaScanlines(currBuf, width, height);
+                const compressed = await compressZlibBytes(filtered);
+                chunks.push(createPngChunk("IDAT", compressed));
+            } else {
+                const delta = computeLosslessDeltaSubFrame(prevBuf, currBuf, width, height);
+                chunks.push(buildFcTLChunk(seqNum++, delta.wSub, delta.hSub, delta.xOff, delta.yOff, frameInfo.delay, 0, delta.blendOp));
+                const filtered = filterRgbaScanlines(delta.subRgba, delta.wSub, delta.hSub);
+                const compressed = await compressZlibBytes(filtered);
+                const fdatPayload = new Uint8Array(4 + compressed.length);
+                new DataView(fdatPayload.buffer).setUint32(0, seqNum++, false);
+                fdatPayload.set(compressed, 4);
+                chunks.push(createPngChunk("fdAT", fdatPayload));
+            }
+
+            // ピンポンバッファ入れ替え（GC負荷・メモリ使用量を最小化）
+            const tmp = prevBuf;
+            prevBuf = currBuf;
+            currBuf = tmp;
+        }
+
+        if (decoderState.canvas) {
+            decoderState.canvas.width = 0;
+            decoderState.canvas.height = 0;
+            decoderState.canvas = null;
+            decoderState.ctx = null;
+        }
+
+        chunks.push(createPngChunk("IEND", new Uint8Array(0)));
+        const apngBlob = new Blob(chunks, { type: "image/apng" });
+        return await blobToDataUrl(apngBlob);
     }
 
     // 著者名の整形（UIバッジ・PATT正規表現・末尾ステータスの除去）
@@ -791,10 +1329,29 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
     async function download(data) {
         if (!data) return false;
+        const isDataUri = typeof data.url === "string" && data.url.startsWith("data:");
+        const reqTimeout = isDataUri ? 120000 : 30000;
         try {
-            await gmRequestEagle({ url: EAGLE_IMPORT_API_URL, method: "POST", data });
+            const res = await gmRequestEagle({ url: EAGLE_IMPORT_API_URL, method: "POST", data, timeout: reqTimeout });
+            if (res && res.status === "error") {
+                throw new Error(res.message || "Eagle returned status=error");
+            }
             return true;
         } catch (e) {
+            // 古いビルドのEagleで data:image/apng が未対応の場合、同一APNGバイナリを data:image/png として自動再試行
+            if (typeof data.url === "string" && data.url.startsWith("data:image/apng;base64,")) {
+                try {
+                    const fallbackData = Object.assign({}, data, {
+                        url: "data:image/png;base64," + data.url.slice("data:image/apng;base64,".length)
+                    });
+                    const res2 = await gmRequestEagle({ url: EAGLE_IMPORT_API_URL, method: "POST", data: fallbackData, timeout: reqTimeout });
+                    if (!res2 || res2.status !== "error") {
+                        return true;
+                    }
+                } catch (fallbackErr) {
+                    console.warn("data:image/png フォールバック送信も失敗:", fallbackErr);
+                }
+            }
             console.error("Eagleへの単一インポート失敗:", e, data);
             alert("ダウンロードに失敗しました！Eagleが起動しているか確認してください。");
             return false;
@@ -803,8 +1360,13 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
 
     async function downloadAll(data) {
         if (!data || !Array.isArray(data.items) || data.items.length === 0) return false;
+        const hasDataUri = data.items.some((item) => item && typeof item.url === "string" && item.url.startsWith("data:"));
+        const reqTimeout = hasDataUri ? 120000 : 30000;
         try {
-            await gmRequestEagle({ url: EAGLE_IMPORT_API_URLS, method: "POST", data });
+            const res = await gmRequestEagle({ url: EAGLE_IMPORT_API_URLS, method: "POST", data, timeout: reqTimeout });
+            if (res && res.status === "error") {
+                throw new Error(res.message || "Eagle returned status=error");
+            }
             return true;
         } catch (e) {
             console.error("Eagleへの一括インポート失敗:", e, data);
@@ -1009,14 +1571,14 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
             }
             try {
                 if (allPage) {
-                    const items = await getImagesPage(url);
+                    const items = await getImagesPage(url, { deferUgoira: true });
                     if (items && items.length > 0) {
                         await getFolderId(items[0].author, items[0].authorId);
                         data_list[url] = items;
                         count += items.length;
                     }
                 } else {
-                    const single = await getImagePage(url);
+                    const single = await getImagePage(url, { deferUgoira: true });
                     if (single) {
                         await getFolderId(single.author, single.authorId);
                         data_list[url] = [single];
@@ -1045,7 +1607,7 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         }
         folders_need_create = [];
 
-        // 案A：単一ページ作品は絵師フォルダ直下へ、複数ページ作品は作品ページ同様に CREATE_SUBFOLDER ＆連番を適用して一括保存
+        // 案A：単一ページ・うごイラ（APNG）は絵師フォルダ直下へ、複数ページ作品は作品ページ同様に CREATE_SUBFOLDER ＆連番を適用して一括保存
         for (let url in data_list) {
             const entries = data_list[url];
             if (!entries || entries.length === 0) continue;
@@ -1071,7 +1633,19 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
                 if (targetFolderId !== undefined) {
                     first.item.folderId = targetFolderId;
                 }
-                await download(first.item);
+                if (first.isUgoira) {
+                    try {
+                        console.log(`うごイラをAPNGへ変換中: ${first.artworkTitle} (${first.illustId})`);
+                        first.item.url = await buildUgoiraApngDataUrl(first.illustId);
+                        await download(first.item);
+                    } catch (e) {
+                        console.error(`うごイラのAPNG変換に失敗しました: ${url}`, e);
+                    } finally {
+                        first.item.url = "";
+                    }
+                } else {
+                    await download(first.item);
+                }
             }
         }
         data_list = {};
@@ -1079,8 +1653,8 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         console.log(`Eagleへのインポート送信完了（計 ${items_num} 枚）`);
     }
 
-    // 作品URLから1ページ目の画像情報を取得
-    async function getImagePage(url) {
+    // 作品URLから1ページ目（うごイラの場合はAPNG）の情報を取得
+    async function getImagePage(url, { deferUgoira = false } = {}) {
         const canonicalUrl = normalizeArtworkUrl(url);
         const illustId = extractIllustId(canonicalUrl);
         if (!illustId) {
@@ -1088,6 +1662,18 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         }
         const illustData = await fetchPixivIllustAjax(illustId);
         const meta = normalizeIllustMetadata(illustData, illustId);
+        if (Number(illustData.illustType) === 2) {
+            const apngUrl = deferUgoira ? "" : await buildUgoiraApngDataUrl(illustId);
+            const item = {
+                "website": canonicalUrl,
+                "url": apngUrl,
+                "name": meta.name,
+                "annotation": meta.annotation,
+                "tags": meta.tags,
+                "modificationTime": meta.modificationTime
+            };
+            return { item, author: meta.author, authorId: meta.id, artworkTitle: meta.name, isUgoira: true, illustId };
+        }
         let originalUrl = illustData.urls && illustData.urls.original;
         if (!originalUrl) {
             const pages = await fetchPixivIllustPagesAjax(illustId);
@@ -1105,14 +1691,18 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         return { item, author: meta.author, authorId: meta.id, artworkTitle: meta.name };
     }
 
-    // 作品URLから全ページの画像情報を取得（複数枚時は タイトル_0, タイトル_1... を付与）
-    async function getImagesPage(url) {
+    // 作品URLから全ページ（うごイラの場合はAPNG単一アイテム）の情報を取得（複数枚時は タイトル_0, タイトル_1... を付与）
+    async function getImagesPage(url, { deferUgoira = false } = {}) {
         const canonicalUrl = normalizeArtworkUrl(url);
         const illustId = extractIllustId(canonicalUrl);
         if (!illustId) {
             throw new Error(`Invalid Pixiv artwork URL: ${url}`);
         }
         const illustData = await fetchPixivIllustAjax(illustId);
+        if (Number(illustData.illustType) === 2) {
+            const ugoiraEntry = await getImagePage(canonicalUrl, { deferUgoira });
+            return [ugoiraEntry];
+        }
         const meta = normalizeIllustMetadata(illustData, illustId);
         let pageUrls = [];
         if ((illustData.pageCount || 1) > 1) {
@@ -1205,40 +1795,37 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
             rankingPage();
         }
 
-        // 3. 全サムネイルへのチェックボックス／個別DLボタン注入
-        const isUgoiraRanking = (path.startsWith("/ranking.php") || path.startsWith("/ranking_area.php")) && location.search.indexOf("content=ugoira") !== -1;
-        if (!isUgoiraRanking) {
-            const links = document.querySelectorAll("a[href*='/artworks/']");
-            for (let i = 0; i < links.length; i++) {
-                const a = links[i];
-                if (!isArtworkThumbnailLink(a)) continue;
-                const box = resolveThumbnailBox(a);
-                if (!box) continue;
-                const canonicalUrl = normalizeArtworkUrl(a.href || a.getAttribute("href"));
-                if (useCheckbox) {
-                    if (!box.querySelector(".to_eagle")) {
+        // 3. 全サムネイルへのチェックボックス／個別DLボタン注入（うごイラランキング含む全一覧対応）
+        const links = document.querySelectorAll("a[href*='/artworks/']");
+        for (let i = 0; i < links.length; i++) {
+            const a = links[i];
+            if (!isArtworkThumbnailLink(a)) continue;
+            const box = resolveThumbnailBox(a);
+            if (!box) continue;
+            const canonicalUrl = normalizeArtworkUrl(a.href || a.getAttribute("href"));
+            if (useCheckbox) {
+                if (!box.querySelector(".to_eagle")) {
+                    const cs = window.getComputedStyle(box);
+                    if (cs && cs.position === "static") {
+                        box.style.position = "relative";
+                    }
+                    box.prepend(createCheckbox(canonicalUrl));
+                }
+            } else {
+                if (!box.querySelector(".dl_to_eagle")) {
+                    const actionAnchor = findThumbnailActionAnchor(box);
+                    if (actionAnchor && actionAnchor.parentElement) {
+                        actionAnchor.parentElement.appendChild(addDownloadButton(canonicalUrl));
+                    } else {
                         const cs = window.getComputedStyle(box);
                         if (cs && cs.position === "static") {
                             box.style.position = "relative";
                         }
-                        box.prepend(createCheckbox(canonicalUrl));
-                    }
-                } else {
-                    if (!box.querySelector(".dl_to_eagle")) {
-                        const actionAnchor = findThumbnailActionAnchor(box);
-                        if (actionAnchor && actionAnchor.parentElement) {
-                            actionAnchor.parentElement.appendChild(addDownloadButton(canonicalUrl));
-                        } else {
-                            const cs = window.getComputedStyle(box);
-                            if (cs && cs.position === "static") {
-                                box.style.position = "relative";
-                            }
-                            const fallbackBtn = addDownloadButton(canonicalUrl);
-                            fallbackBtn.style.position = "absolute";
-                            fallbackBtn.style.right = "4px";
-                            fallbackBtn.style.bottom = "4px";
-                            box.appendChild(fallbackBtn);
-                        }
+                        const fallbackBtn = addDownloadButton(canonicalUrl);
+                        fallbackBtn.style.position = "absolute";
+                        fallbackBtn.style.right = "4px";
+                        fallbackBtn.style.bottom = "4px";
+                        box.appendChild(fallbackBtn);
                     }
                 }
             }
@@ -1399,9 +1986,9 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         return null;
     }
 
-    // ランキングページの一括バー配置（<ol> 構造ベース＋旧 nav.column-menu フォールバック）
+    // ランキングページの一括バー配置（<ol> 構造ベース＋旧 nav.column-menu フォールバック、うごイラランキング対応）
     function rankingPage() {
-        if (!useCheckbox || location.search.indexOf("content=ugoira") !== -1) {
+        if (!useCheckbox) {
             return;
         }
         const legacyNav = document.querySelector("nav.column-menu");
@@ -1493,7 +2080,7 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         const toolbar = initialToolbar || getArtworkToolbar();
         if (!toolbar) return;
 
-        if (toolbar.dataset.eagleArtworkId === currentArtworkId && (toolbar.querySelector(".eagle-artwork-btn-wrap") || toolbar.dataset.eagleUgoira === "1")) {
+        if (toolbar.dataset.eagleArtworkId === currentArtworkId && toolbar.querySelector(".eagle-artwork-btn-wrap")) {
             return;
         }
         if (toolbar.dataset.eagleMountingId === currentArtworkId) {
@@ -1518,7 +2105,7 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         delete toolbar.dataset.eagleMountingId;
         delete liveToolbar.dataset.eagleMountingId;
 
-        if (liveToolbar.dataset.eagleArtworkId === currentArtworkId && (liveToolbar.querySelector(".eagle-artwork-btn-wrap") || liveToolbar.dataset.eagleUgoira === "1")) {
+        if (liveToolbar.dataset.eagleArtworkId === currentArtworkId && liveToolbar.querySelector(".eagle-artwork-btn-wrap")) {
             return;
         }
         liveToolbar.querySelectorAll(".eagle-artwork-btn-wrap").forEach((el) => el.remove());
@@ -1869,11 +2456,63 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
             }
         }
 
-        // うごイラモード
+        // うごイラモード（原寸フレームZIPを取得して可逆APNGへ変換しEagleへ保存）
         function ugoiraPage() {
             run_mode = "ugoira";
             liveToolbar.dataset.eagleUgoira = "1";
-            console.log("うごイラは現在対応していません。");
+            let button = createNormalButton("ダウンロード");
+            liveToolbar.appendChild(button);
+
+            const btnEl = button.querySelector("button") || button;
+            const labelEl = button.querySelector("span") || btnEl;
+            let isConverting = false;
+
+            button.addEventListener("click", async function () {
+                if (isConverting) return;
+                const ready = await ensureEagleReady({ silent: false, refreshFolders: true });
+                if (!ready) return;
+
+                isConverting = true;
+                btnEl.style.opacity = "0.75";
+                btnEl.style.cursor = "wait";
+                triggerAutoFavor(liveToolbar);
+
+                try {
+                    const meta = await resolveArtworkMetadata(currentArtworkId);
+                    const apngDataUrl = await buildUgoiraApngDataUrl(currentArtworkId, (stage, cur, total) => {
+                        if (stage === "fetch_zip") {
+                            labelEl.innerText = "うごイラ取得中...";
+                        } else if (stage === "encode") {
+                            labelEl.innerText = `APNG変換中 (${cur}/${total})...`;
+                        }
+                    });
+
+                    labelEl.innerText = "Eagleへ保存中...";
+                    const payload = {
+                        "url": apngDataUrl,
+                        "name": meta.name,
+                        "website": normalizeArtworkUrl(location.href),
+                        "tags": meta.tags,
+                        "annotation": meta.annotation,
+                        "modificationTime": meta.modificationTime
+                    };
+                    let dlFolderId = await getFolderId(meta.author, meta.id);
+                    if (dlFolderId !== undefined) {
+                        payload.folderId = dlFolderId;
+                    }
+                    if (await download(payload)) {
+                        changeStyle(button);
+                    }
+                } catch (e) {
+                    console.error("うごイラのAPNG変換・保存エラー:", e);
+                    alert("うごイラのAPNG変換またはダウンロードに失敗しました！");
+                } finally {
+                    labelEl.innerText = "ダウンロード";
+                    btnEl.style.opacity = "";
+                    btnEl.style.cursor = "pointer";
+                    isConverting = false;
+                }
+            });
         }
 
         // 1) APIレスポンスがある場合は illustType と pageCount から 100% 確定判定
@@ -2068,10 +2707,14 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
         button.addEventListener("click", async (e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (button.dataset.eagleBusy === "1") return;
             const ready = await ensureEagleReady({ silent: false, refreshFolders: true });
             if (!ready) return;
             const targetUrl = resolveArtworkUrlFromControl(button);
             if (!targetUrl) return;
+            button.dataset.eagleBusy = "1";
+            button.style.opacity = "0.6";
+            button.style.cursor = "wait";
             const prevMode = run_mode;
             run_mode = "image";
             try {
@@ -2110,6 +2753,9 @@ const sleep = (delay) => new Promise((resolve) => setTimeout(resolve, delay));
                 console.error("個別ダウンロード失敗:", err);
                 alert("ダウンロードに失敗しました！");
             } finally {
+                delete button.dataset.eagleBusy;
+                button.style.opacity = "";
+                button.style.cursor = "pointer";
                 run_mode = prevMode;
             }
         });
